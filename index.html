@@ -1,0 +1,2046 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instante — Gestión de Pedidos</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Cormorant+SC:wght@300;400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #F0EAE0;
+    --bg2:       #E8DFD3;
+    --surface:   #F7F2EB;
+    --surface2:  #EDE5D8;
+    --border:    #D9CEBC;
+    --terra:     #C9A18A;
+    --terra2:    #B5896E;
+    --sage:      #8FAF8A;
+    --charcoal:  #2B2825;
+    --brown:     #6B5D54;
+    --cream-txt: #F0EAD6;
+    --green-bg:  #D6EDD8; --green-txt: #2E6B34;
+    --yellow-bg: #EDE0C4; --yellow-txt:#7A5520;
+    --blue-bg:   #D4E0EC; --blue-txt:  #2A4A6B;
+    --red-bg:    #EDD4D4; --red-txt:   #7A2B2B;
+    --radius: 10px;
+    --shadow: 0 2px 12px rgba(43,40,37,0.09);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--charcoal); min-height: 100vh; font-size: 14px; }
+  .layout { display: flex; min-height: 100vh; }
+
+  /* SIDEBAR */
+  .sidebar { width: 224px; background: var(--charcoal); display: flex; flex-direction: column; position: fixed; top:0;left:0;bottom:0; z-index:100; }
+  .sidebar-brand { padding: 28px 22px 22px; border-bottom: 1px solid rgba(240,234,214,0.1); }
+  .brand-name { font-family: 'Cormorant Garamond', serif; font-size: 26px; font-weight: 300; font-style: italic; color: var(--cream-txt); letter-spacing: 1px; }
+  .brand-sub { font-family: 'Cormorant SC', serif; font-size: 9px; letter-spacing: 3px; color: rgba(240,234,214,0.38); text-transform: uppercase; margin-top: 4px; }
+  .nav { flex:1; padding:14px 12px; display:flex; flex-direction:column; gap:3px; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:7px; cursor:pointer; color:rgba(240,234,214,0.48); font-size:13px; font-weight:500; transition:all 0.16s; border:none; background:none; width:100%; text-align:left; font-family:'DM Sans',sans-serif; }
+  .nav-item:hover { background:rgba(240,234,214,0.07); color:rgba(240,234,214,0.85); }
+  .nav-item.active { background:var(--terra); color:var(--cream-txt); }
+  .nav-item .icon { font-size:15px; flex-shrink:0; }
+  .sidebar-stock { margin:0 12px 20px; border:1px solid rgba(240,234,214,0.1); border-radius:8px; padding:13px; }
+  .s-label { font-family:'Cormorant SC',serif; font-size:9px; letter-spacing:2px; text-transform:uppercase; color:rgba(240,234,214,0.3); margin-bottom:9px; }
+  .s-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .s-row:last-child { margin-bottom:0; }
+  .s-name { font-size:12px; color:rgba(240,234,214,0.55); }
+  .s-val { font-size:12.5px; font-weight:600; }
+  .s-ok { color:#a8c99e; } .s-warn { color:#d4b888; } .s-danger { color:#d49898; }
+
+  /* MAIN */
+  .main { margin-left:224px; flex:1; padding:32px 36px; }
+  .page-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:26px; }
+  .page-title { font-family:'Cormorant Garamond',serif; font-size:28px; font-weight:300; font-style:italic; color:var(--charcoal); }
+  .page-sub { font-size:12px; color:var(--brown); margin-top:4px; }
+  .hairline { width:36px; height:1px; background:var(--terra); margin:8px 0 0; }
+
+  /* CARDS */
+  .cards { display:grid; grid-template-columns:repeat(4,1fr); gap:13px; margin-bottom:24px; }
+  .card { background:var(--surface); border-radius:var(--radius); padding:18px 18px 14px; box-shadow:var(--shadow); border-left:3px solid var(--border); }
+  .card.t { border-left-color:var(--terra); }
+  .card.s { border-left-color:var(--sage); }
+  .card.b { border-left-color:var(--brown); }
+  .card-label { font-size:11px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; color:var(--brown); margin-bottom:9px; }
+  .card-value { font-family:'Cormorant Garamond',serif; font-size:32px; font-weight:300; color:var(--charcoal); line-height:1; }
+  .card-sub { font-size:11.5px; color:var(--brown); margin-top:5px; }
+
+  /* SECTION */
+  .section { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); margin-bottom:20px; }
+  .section-head { display:flex; align-items:center; justify-content:space-between; padding:14px 20px; border-bottom:1px solid var(--border); }
+  .section-title { font-size:12px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; color:var(--charcoal); }
+  .section-body { padding:20px; }
+
+  /* BUTTONS */
+  .btn { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:7px; font-size:13px; font-weight:500; cursor:pointer; border:none; font-family:'DM Sans',sans-serif; transition:all 0.14s; }
+  .btn-primary { background:var(--charcoal); color:var(--cream-txt); }
+  .btn-primary:hover { background:#3d3935; transform:translateY(-1px); }
+  .btn-terra { background:var(--terra); color:var(--cream-txt); }
+  .btn-terra:hover { background:var(--terra2); }
+  .btn-ghost { background:transparent; color:var(--brown); border:1px solid var(--border); }
+  .btn-ghost:hover { border-color:var(--terra); color:var(--charcoal); }
+  .btn-sm { padding:5px 11px; font-size:12px; border-radius:6px; }
+  .btn-danger { background:var(--red-bg); color:var(--red-txt); border:none; }
+  .btn-sage { background:var(--sage); color:white; }
+  .btn-sage:hover { background:#7a9e75; }
+
+  /* FORM */
+  .form-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .form-grid-2 { grid-template-columns:repeat(2,1fr); }
+  .form-full { grid-column:1/-1; }
+  .field { display:flex; flex-direction:column; gap:5px; }
+  .field label { font-size:11px; font-weight:600; letter-spacing:.3px; text-transform:uppercase; color:var(--brown); }
+  .field input,.field select,.field textarea { padding:8px 11px; border:1.5px solid var(--border); border-radius:7px; font-family:'DM Sans',sans-serif; font-size:13.5px; color:var(--charcoal); background:var(--bg); outline:none; transition:border-color 0.14s; }
+  .field input:focus,.field select:focus,.field textarea:focus { border-color:var(--terra); background:var(--surface); }
+  .field textarea { resize:vertical; min-height:64px; }
+  .field .hint { font-size:11px; color:var(--brown); }
+  .form-actions { display:flex; gap:9px; justify-content:flex-end; margin-top:18px; padding-top:16px; border-top:1px solid var(--border); }
+
+  /* LINE ITEMS */
+  .lineas-container { display:flex; flex-direction:column; gap:10px; margin-bottom:14px; }
+  .linea { background:var(--bg2); border:1.5px solid var(--border); border-radius:9px; padding:14px; position:relative; }
+  .linea-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .linea-num { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--brown); }
+  .linea-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .linea-price { margin-top:10px; padding-top:10px; border-top:1px solid var(--border); font-size:12px; color:var(--brown); text-align:right; }
+  .linea-price strong { color:var(--charcoal); font-size:14px; }
+  .btn-add-linea { width:100%; padding:10px; border:1.5px dashed var(--terra); border-radius:8px; background:transparent; color:var(--terra); font-size:13px; font-weight:500; cursor:pointer; font-family:'DM Sans',sans-serif; transition:all 0.14s; }
+  .btn-add-linea:hover { background:rgba(201,161,138,0.1); }
+
+  /* RESUMEN PEDIDO */
+  .resumen-pedido { background:var(--bg2); border-radius:8px; padding:13px 15px; margin-top:14px; display:flex; justify-content:space-between; align-items:center; }
+  .resumen-item { text-align:center; }
+  .resumen-label { font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--brown); }
+  .resumen-value { font-family:'Cormorant Garamond',serif; font-size:22px; font-weight:400; color:var(--charcoal); margin-top:2px; }
+
+  /* TABLE */
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  thead th { background:var(--charcoal); color:var(--cream-txt); padding:10px 12px; text-align:left; font-size:10.5px; font-weight:600; letter-spacing:.6px; text-transform:uppercase; white-space:nowrap; }
+  thead th:first-child { border-radius:7px 0 0 0; } thead th:last-child { border-radius:0 7px 0 0; }
+  tbody tr { border-bottom:1px solid var(--border); transition:background 0.1s; }
+  tbody tr:hover { background:var(--surface2); }
+  tbody tr:nth-child(even) { background:var(--bg2); }
+  tbody tr:nth-child(even):hover { background:var(--surface2); }
+  tbody td { padding:9px 12px; vertical-align:middle; }
+  .td-name { font-weight:600; }
+
+  /* BADGES */
+  .badge { display:inline-flex; align-items:center; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; white-space:nowrap; }
+  .badge-green  { background:var(--green-bg);  color:var(--green-txt); }
+  .badge-yellow { background:var(--yellow-bg); color:var(--yellow-txt); }
+  .badge-blue   { background:var(--blue-bg);   color:var(--blue-txt); }
+  .badge-grey   { background:var(--surface2);  color:var(--brown); }
+
+  /* LINEAS EN TABLA */
+  .lineas-tabla { display:flex; flex-direction:column; gap:3px; }
+  .linea-tag { display:inline-flex; align-items:center; gap:5px; background:var(--surface2); border-radius:5px; padding:2px 8px; font-size:11.5px; }
+
+  /* FILTERS / TABS */
+  .filters { display:flex; gap:9px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
+  .filters input,.filters select { padding:7px 11px; border:1.5px solid var(--border); border-radius:7px; font-family:'DM Sans',sans-serif; font-size:13px; background:var(--surface); color:var(--charcoal); outline:none; }
+  .filters input:focus,.filters select:focus { border-color:var(--terra); }
+  .tab-bar { display:flex; border-bottom:1px solid var(--border); margin-bottom:16px; }
+  .tab { padding:8px 14px; font-size:12px; font-weight:500; color:var(--brown); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; transition:all 0.14s; background:none; border-left:none; border-right:none; border-top:none; font-family:'DM Sans',sans-serif; }
+  .tab.active { color:var(--charcoal); border-bottom-color:var(--terra); }
+
+  /* ALERTS */
+  .alert { display:flex; align-items:flex-start; gap:10px; padding:12px 15px; border-radius:8px; margin-bottom:10px; font-size:13px; }
+  .alert-warn { background:var(--yellow-bg); color:var(--yellow-txt); border-left:3px solid var(--terra); }
+  .alert-info { background:var(--blue-bg); color:var(--blue-txt); border-left:3px solid var(--sage); }
+  .alert-ok   { background:var(--green-bg); color:var(--green-txt); border-left:3px solid var(--sage); }
+  .alert-icon { font-size:15px; flex-shrink:0; }
+  .alert-body strong { display:block; font-weight:600; margin-bottom:2px; }
+
+  /* DELIVERY */
+  .delivery-list { display:flex; flex-direction:column; gap:9px; }
+  .delivery-item { display:flex; align-items:center; gap:13px; padding:11px 15px; border-radius:8px; background:var(--bg2); border-left:3px solid var(--terra); }
+  .delivery-time { font-family:'Cormorant Garamond',serif; font-size:18px; font-weight:300; font-style:italic; color:var(--terra); min-width:50px; }
+  .delivery-info { flex:1; }
+  .delivery-name { font-weight:600; font-size:14px; }
+  .delivery-detail { font-size:11.5px; color:var(--brown); margin-top:2px; }
+
+  /* STOCK */
+  .stock-editor { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; }
+  .stock-card { border:1.5px solid var(--border); border-radius:10px; padding:22px; text-align:center; transition:border-color 0.18s; background:var(--bg2); }
+  .stock-card:hover { border-color:var(--terra); }
+  .sc-label { font-size:10px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; color:var(--brown); margin-bottom:3px; }
+  .sc-name { font-family:'Cormorant Garamond',serif; font-size:20px; font-weight:300; font-style:italic; color:var(--charcoal); margin-bottom:16px; }
+  .sc-controls { display:flex; align-items:center; gap:14px; justify-content:center; }
+  .sc-btn { width:33px; height:33px; border-radius:50%; border:1.5px solid var(--terra); background:none; color:var(--terra); font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.14s; line-height:1; }
+  .sc-btn:hover { background:var(--terra); color:white; }
+  .sc-num { font-family:'Cormorant Garamond',serif; font-size:46px; font-weight:300; color:var(--charcoal); min-width:48px; text-align:center; line-height:1; }
+  .sc-reserved { font-size:12px; color:var(--brown); margin-top:11px; }
+  .sc-reserved strong { color:var(--charcoal); }
+  .sc-pending { margin-top:5px; font-size:12px; font-weight:600; }
+  .sc-pending.warn { color:var(--yellow-txt); } .sc-pending.ok { color:var(--green-txt); }
+
+  /* MODAL */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(43,40,37,0.45); z-index:200; align-items:center; justify-content:center; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:var(--surface); border-radius:14px; padding:28px; width:90%; max-width:560px; box-shadow:0 20px 60px rgba(43,40,37,0.18); max-height:92vh; overflow-y:auto; }
+  .modal-title { font-family:'Cormorant Garamond',serif; font-size:22px; font-weight:300; font-style:italic; color:var(--charcoal); margin-bottom:18px; }
+
+  /* MISC */
+  .empty { text-align:center; padding:40px 24px; color:var(--brown); }
+  .empty .ei { font-size:30px; margin-bottom:10px; opacity:.4; }
+  .empty p { font-size:13.5px; }
+  .page { display:none; } .page.active { display:block; }
+  .saldo-ok { color:var(--green-txt); font-weight:600; }
+  .saldo-pend { color:var(--red-txt); font-weight:600; }
+  .disp-ok   { color:var(--green-txt); font-weight:600; font-size:12px; }
+  .disp-wait { color:var(--yellow-txt); font-weight:600; font-size:12px; }
+  .toast { position:fixed; bottom:26px; right:26px; background:var(--charcoal); color:var(--cream-txt); padding:11px 18px; border-radius:8px; font-size:13px; font-weight:500; box-shadow:0 8px 28px rgba(43,40,37,0.18); transform:translateY(80px); opacity:0; transition:all 0.28s; z-index:999; border-left:3px solid var(--terra); }
+  .toast.show { transform:translateY(0); opacity:1; }
+  .io-row { display:flex; gap:9px; }
+
+  /* ── RESPONSIVE ── */
+  .hamburger {
+    display: none;
+    position: fixed; top: 14px; left: 14px; z-index: 300;
+    background: var(--charcoal); border: none; border-radius: 8px;
+    padding: 9px 11px; cursor: pointer; flex-direction: column;
+    gap: 5px; align-items: center; justify-content: center;
+    box-shadow: 0 2px 10px rgba(43,40,37,0.25);
+  }
+  .hamburger span {
+    display: block; width: 20px; height: 2px;
+    background: var(--cream-txt); border-radius: 2px;
+    transition: all 0.25s;
+  }
+  .sidebar-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(43,40,37,0.45); z-index: 99;
+  }
+  .sidebar-overlay.open { display: block; }
+
+  @media (max-width: 768px) {
+    .hamburger { display: flex; }
+    .sidebar {
+      transform: translateX(-100%);
+      transition: transform 0.28s cubic-bezier(.4,0,.2,1);
+      z-index: 200;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; padding: 70px 16px 24px; }
+
+    /* Cards - 2 col on mobile */
+    .cards { grid-template-columns: repeat(2,1fr); gap: 10px; margin-bottom: 18px; }
+    .card { padding: 14px 14px 12px; }
+    .card-value { font-size: 26px; }
+
+    /* Dashboard two-col panels -> single col */
+    .main > div[style*="grid-template-columns:1fr 1fr"] {
+      grid-template-columns: 1fr !important;
+    }
+
+    /* Caja cobradores stacked */
+    #caja-section { grid-template-columns: 1fr !important; }
+
+    /* Section padding */
+    .section-body { padding: 14px; }
+    .section-head { padding: 12px 14px; }
+
+    /* Form grid -> 1 col */
+    .form-grid { grid-template-columns: 1fr !important; }
+    .form-grid-2 { grid-template-columns: 1fr !important; }
+    .form-full { grid-column: 1 !important; }
+
+    /* Table -> scrollable */
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { min-width: 700px; }
+
+    /* Stock editor */
+    .stock-editor { grid-template-columns: 1fr !important; }
+
+    /* Linea grid */
+    .linea-grid { grid-template-columns: 1fr !important; }
+
+    /* Page header */
+    .page-header { flex-direction: column; gap: 10px; }
+    .page-title { font-size: 24px; }
+
+    /* Proximas/hoy side by side -> stacked */
+    div[style*="grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px"] {
+      grid-template-columns: 1fr !important;
+    }
+
+    /* Tab bar scrollable */
+    .tab-bar { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; }
+    .tab { white-space: nowrap; flex-shrink: 0; }
+
+    /* Modal full width */
+    .modal { width: 95%; padding: 20px 16px; margin: 10px; }
+
+    /* Resumen pedido wrap */
+    .resumen-pedido { flex-wrap: wrap; gap: 10px; }
+    .resumen-item { flex: 1; min-width: 80px; }
+
+    /* Caja grid 1 col */
+    div[style*="grid-template-columns:repeat(3,1fr)"] {
+      grid-template-columns: repeat(3,1fr) !important;
+    }
+
+    /* IO row */
+    .io-row { flex-wrap: wrap; }
+
+    /* Delivery items wrap */
+    .delivery-item { flex-wrap: wrap; }
+
+    /* Nav bottom bar on mobile */
+    .nav { padding: 10px 8px; gap: 2px; }
+    .nav-item { padding: 8px 10px; font-size: 12px; }
+  }
+
+  @media (max-width: 400px) {
+    .cards { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .card-value { font-size: 22px; }
+    .main { padding: 66px 12px 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<button class="hamburger" id="hamburger" onclick="toggleSidebar()" aria-label="Menú">
+  <span></span><span></span><span></span>
+</button>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-name">Instante</div>
+    <div class="brand-sub">Gestión de Pedidos</div>
+  </div>
+  <nav class="nav">
+    <button class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard"><span class="icon">◈</span> Dashboard</button>
+    <button class="nav-item" onclick="showPage('nuevo')" id="nav-nuevo"><span class="icon">＋</span> Nuevo Pedido</button>
+    <button class="nav-item" onclick="showPage('pedidos')" id="nav-pedidos"><span class="icon">◻</span> Pedidos</button>
+    <button class="nav-item" onclick="showPage('produccion')" id="nav-produccion"><span class="icon">✦</span> Producción</button>
+    <button class="nav-item" onclick="showPage('stock')" id="nav-stock"><span class="icon">◇</span> Stock</button>
+    <button class="nav-item" onclick="showPage('finanzas')" id="nav-finanzas"><span class="icon">◆</span> Finanzas</button>
+  </nav>
+  <div class="sidebar-stock">
+    <div class="s-label">Stock · Collares</div>
+    <div class="s-row"><span class="s-name">Opción 1</span><span class="s-val" id="mini-op1">—</span></div>
+    <div class="s-row"><span class="s-name">Opción 2</span><span class="s-val" id="mini-op2">—</span></div>
+  </div>
+</aside>
+
+<main class="main" id="main-content">
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header"><div>
+      <div class="page-title">Dashboard</div>
+      <div class="page-sub" id="dash-date"></div>
+      <div class="hairline"></div>
+    </div></div>
+    <div class="cards">
+      <div class="card"><div class="card-label">Total Packs</div><div class="card-value" id="kpi-total">0</div><div class="card-sub">pedidos</div></div>
+      <div class="card t"><div class="card-label">Saldo Pendiente</div><div class="card-value" id="kpi-saldo" style="font-size:22px">Bs. 0</div><div class="card-sub">por cobrar</div></div>
+      <div class="card s"><div class="card-label">Entregados</div><div class="card-value" id="kpi-entregados">0</div><div class="card-sub">completados</div></div>
+      <div class="card b"><div class="card-label">Recaudado</div><div class="card-value" id="kpi-recaudado" style="font-size:22px">Bs. 0</div><div class="card-sub">total pagado</div></div>
+    </div>
+    <!-- Caja cobradores -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px" id="caja-section">
+      <div class="section" style="margin-bottom:0" id="caja-alfonzo"></div>
+      <div class="section" style="margin-bottom:0" id="caja-andrea"></div>
+    </div>
+
+    <div id="dash-alerts"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+      <!-- Entregas hoy -->
+      <div class="section" style="margin-bottom:0">
+        <div class="section-head"><div class="section-title">Entregas de Hoy</div></div>
+        <div class="section-body" style="padding:16px"><div id="entregas-hoy" class="delivery-list"></div></div>
+      </div>
+      <!-- Próximas entregas -->
+      <div class="section" style="margin-bottom:0">
+        <div class="section-head">
+          <div class="section-title">Próximas Entregas</div>
+          <div id="proximas-count" style="font-size:11px;color:var(--brown)"></div>
+        </div>
+        <div style="max-height:340px;overflow-y:auto;padding:16px">
+          <div id="proximas-entregas" class="delivery-list"></div>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><div class="section-title">Pendientes de Cobro</div></div>
+      <div class="section-body"><div id="pendientes-pago"></div></div>
+    </div>
+  </div>
+
+  <!-- NUEVO PEDIDO -->
+  <div class="page" id="page-nuevo">
+    <div class="page-header"><div>
+      <div class="page-title">Nuevo Pedido</div>
+      <div class="page-sub">Pack Día de la Madre · Bs. 90 c/u</div>
+      <div class="hairline"></div>
+    </div></div>
+    <div class="section"><div class="section-body">
+
+      <!-- Datos del cliente -->
+      <div style="margin-bottom:20px">
+        <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--brown);margin-bottom:12px;">Datos del Cliente</div>
+        <div class="form-grid">
+          <div class="field"><label>Cliente *</label><input id="f-cliente" type="text" placeholder="Nombre completo"></div>
+          <div class="field"><label>Celular *</label><input id="f-celular" type="text" placeholder="70011234"></div>
+          <div class="field"><label>Estado *</label>
+            <select id="f-estado">
+              <option value="Reservado">Reservado</option>
+              <option value="Pago Reserva">Pago Reserva</option>
+              <option value="Entregado">Entregado</option>
+            </select>
+          </div>
+          <div class="field"><label>Fecha y Hora de Entrega *</label><input id="f-entrega" type="datetime-local"></div>
+          <div class="field"><label>Método de Entrega *</label>
+            <select id="f-metodo-entrega" onchange="toggleDir()">
+              <option value="">— Elegir —</option>
+              <option>Recoge en tienda</option>
+              <option>Delivery</option>
+            </select>
+          </div>
+          <div class="field"><label>Método de Pago</label>
+            <select id="f-metodo-pago">
+              <option value="">— Elegir —</option>
+              <option>QR</option>
+              <option>Efectivo</option>
+            </select>
+          </div>
+          <div class="field"><label>Cobrado por</label>
+            <select id="f-cobrador">
+              <option value="">— Sin asignar —</option>
+              <option>Alfonzo</option>
+              <option>Andrea</option>
+            </select>
+          </div>
+          <div class="field form-full" id="campo-dir" style="display:none">
+            <label>Dirección / Referencia</label>
+            <input id="f-direccion" type="text" placeholder="Av. Montes 123, Zona Central">
+          </div>
+          <div class="field"><label>Monto Pagado (Bs)</label>
+            <input id="f-pagado" type="number" min="0" step="0.01" placeholder="0.00">
+            <span class="hint">Adelanto sugerido: 50% del total</span>
+          </div>
+          <div class="field form-full"><label>Observaciones</label><textarea id="f-obs" placeholder="Notas adicionales..."></textarea></div>
+        </div>
+      </div>
+
+      <!-- Líneas del pedido -->
+      <div style="margin-bottom:6px">
+        <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--brown);margin-bottom:12px;">Packs del Pedido</div>
+        <div class="lineas-container" id="lineas-container"></div>
+        <button class="btn-add-linea" onclick="agregarLinea()">+ Agregar otro pack</button>
+      </div>
+
+      <!-- Resumen -->
+      <div class="resumen-pedido" id="resumen-nuevo">
+        <div class="resumen-item"><div class="resumen-label">Packs</div><div class="resumen-value" id="r-packs">0</div></div>
+        <div class="resumen-item"><div class="resumen-label">Total</div><div class="resumen-value" id="r-total">Bs. 0</div></div>
+        <div class="resumen-item"><div class="resumen-label">Pagado</div><div class="resumen-value" id="r-pagado">Bs. 0</div></div>
+        <div class="resumen-item"><div class="resumen-label">Saldo</div><div class="resumen-value" id="r-saldo" style="color:var(--terra)">Bs. 0</div></div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-ghost" onclick="resetForm()">Limpiar</button>
+        <button class="btn btn-primary" onclick="guardarPedido()">Guardar Pedido</button>
+      </div>
+      <div id="form-alert" style="margin-top:14px"></div>
+    </div></div>
+  </div>
+
+  <!-- PEDIDOS -->
+  <div class="page" id="page-pedidos">
+    <div class="page-header"><div>
+      <div class="page-title">Pedidos</div>
+      <div class="page-sub" id="pedidos-count"></div>
+      <div class="hairline"></div>
+    </div></div>
+    <div class="section">
+      <div class="section-head">
+        <div class="tab-bar" style="border:none;margin:0">
+          <button class="tab active" onclick="setTab('todos',this)">Todos</button>
+          <button class="tab" onclick="setTab('Reservado',this)">Reservado</button>
+          <button class="tab" onclick="setTab('Pago Reserva',this)">Pago Reserva</button>
+          <button class="tab" onclick="setTab('Entregado',this)">Entregado</button>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="filters">
+          <input id="buscar" type="text" placeholder="Buscar cliente..." oninput="renderPedidos()" style="width:185px">
+          <select id="filtro-entrega" onchange="renderPedidos()">
+            <option value="">Todos los métodos</option>
+            <option>Recoge en tienda</option>
+            <option>Delivery</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th onclick="sortTable('id')" style="cursor:pointer;user-select:none"># ⇅</th>
+              <th onclick="sortTable('cliente')" style="cursor:pointer;user-select:none">Cliente ⇅</th>
+              <th>Celular</th><th>Packs</th>
+              <th onclick="sortTable('entrega')" style="cursor:pointer;user-select:none">Entrega ⇅</th>
+              <th>Método</th>
+              <th onclick="sortTable('total')" style="cursor:pointer;user-select:none">Total ⇅</th>
+              <th onclick="sortTable('pagado')" style="cursor:pointer;user-select:none">Pagado ⇅</th>
+              <th onclick="sortTable('saldo')" style="cursor:pointer;user-select:none">Saldo ⇅</th>
+              <th>Disp.</th>
+              <th onclick="sortTable('estado')" style="cursor:pointer;user-select:none">Estado ⇅</th>
+              <th>Acción</th>
+            </tr></thead>
+            <tbody id="tbody-pedidos"></tbody>
+          </table>
+        </div>
+        <div id="pedidos-empty" class="empty" style="display:none"><div class="ei">◻</div><p>No hay pedidos que coincidan.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRODUCCIÓN -->
+  <div class="page" id="page-produccion">
+    <div class="page-header"><div>
+      <div class="page-title">Planilla de Producción</div>
+      <div class="page-sub">Packs pendientes de armar</div>
+      <div class="hairline"></div>
+    </div>
+    <div style="display:flex;gap:9px;align-items:center">
+      <div id="prod-contador" style="font-size:13px;color:var(--brown);font-weight:500"></div>
+    </div>
+    </div>
+
+    <!-- Resumen agrupado -->
+    <div class="section">
+      <div class="section-head"><div class="section-title">Total Pendiente · Por Combinación</div></div>
+      <div class="section-body"><div id="prod-resumen"></div></div>
+    </div>
+
+    <!-- Detalle por pack -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">Planilla · Por Día de Entrega</div>
+        <div style="font-size:12px;color:var(--brown)">Ordenado por fecha · EDD</div>
+      </div>
+      <div class="section-body"><div id="prod-detalle"></div></div>
+    </div>
+  </div>
+
+  <!-- STOCK -->
+  <div class="page" id="page-stock">
+    <div class="page-header">
+      <div><div class="page-title">Stock de Collares</div><div class="page-sub">Ajustá cuando restokees</div><div class="hairline"></div></div>
+      <div class="io-row">
+        <button class="btn btn-ghost btn-sm" onclick="exportarDatos()">↓ Exportar</button>
+        <label class="btn btn-ghost btn-sm" style="cursor:pointer">↑ Importar<input type="file" accept=".json" onchange="importarDatos(event)" style="display:none"></label>
+      </div>
+    </div>
+    <div class="section"><div class="section-body">
+      <div class="stock-editor">
+        <div class="stock-card">
+          <div class="sc-label">Collar</div><div class="sc-name">Opción 1</div>
+          <div class="sc-controls"><button class="sc-btn" onclick="cambiarStock(1,-1)">−</button><div class="sc-num" id="stock-num-1">—</div><button class="sc-btn" onclick="cambiarStock(1,+1)">+</button></div>
+          <div class="sc-reserved">Reservados: <strong id="stock-res-1">—</strong></div>
+          <div class="sc-pending" id="stock-pend-1"></div>
+        </div>
+        <div class="stock-card">
+          <div class="sc-label">Collar</div><div class="sc-name">Opción 2</div>
+          <div class="sc-controls"><button class="sc-btn" onclick="cambiarStock(2,-1)">−</button><div class="sc-num" id="stock-num-2">—</div><button class="sc-btn" onclick="cambiarStock(2,+1)">+</button></div>
+          <div class="sc-reserved">Reservados: <strong id="stock-res-2">—</strong></div>
+          <div class="sc-pending" id="stock-pend-2"></div>
+        </div>
+      </div>
+    </div></div>
+    <div class="section">
+      <div class="section-head"><div class="section-title">Stock de Scrunchies</div></div>
+      <div class="section-body">
+        <div class="stock-editor" id="scrunchie-stock-grid"></div>
+      </div>
+    </div>
+    <div class="section"><div class="section-head"><div class="section-title">Resumen por Estado</div></div><div class="section-body"><div id="resumen-estado"></div></div></div>
+  </div>
+
+
+
+<!-- FINANZAS -->
+<div class="page" id="page-finanzas">
+  <div class="page-header"><div>
+    <div class="page-title">Finanzas</div>
+    <div class="page-sub" id="fin-campana-nombre"></div>
+    <div class="hairline"></div>
+  </div>
+  <div style="display:flex;gap:9px;align-items:center;">
+    <select id="fin-camp-select" onchange="finCambiarCampana(this.value)" style="padding:7px 12px;border:1.5px solid var(--border);border-radius:7px;font-family:DM Sans,sans-serif;font-size:13px;background:var(--surface);color:var(--charcoal);outline:none;"></select>
+    <button class="btn btn-ghost btn-sm" onclick="abrirModalNuevaCampana()">+ Nueva</button>
+  </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="cards" style="grid-template-columns:repeat(4,1fr);">
+    <div class="card s"><div class="card-label">Ingresos reales</div><div class="card-value" id="fkpi-ingresos" style="font-size:22px">Bs. 0</div><div class="card-sub">pedidos entregados</div></div>
+    <div class="card"><div class="card-label">Gastos registrados</div><div class="card-value" id="fkpi-gastos" style="font-size:22px">Bs. 0</div><div class="card-sub">total invertido</div></div>
+    <div class="card t"><div class="card-label">Utilidad neta</div><div class="card-value" id="fkpi-utilidad" style="font-size:22px">Bs. 0</div><div class="card-sub">ganancia real</div></div>
+    <div class="card b"><div class="card-label">Margen real</div><div class="card-value" id="fkpi-margen" style="font-size:22px">0%</div><div class="card-sub">sobre ingresos</div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+
+    <!-- Precio del pack -->
+    <div class="section" style="margin-bottom:0">
+      <div class="section-head"><div class="section-title">Precio del pack</div></div>
+      <div class="section-body">
+        <div style="margin-bottom:14px">
+          <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--brown);margin-bottom:10px">Ajustes</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <label style="font-size:13px;color:var(--brown);width:150px">Factor de seguridad</label>
+            <input type="range" id="fin-factor" min="100" max="150" value="103" step="1" oninput="finRecalcPrecio()" style="flex:1;accent-color:var(--terra)">
+            <span style="font-family:monospace;font-size:13px;font-weight:600;width:36px;text-align:right" id="fin-factor-out">3%</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <label style="font-size:13px;color:var(--brown);width:150px">Margen de ganancia</label>
+            <input type="range" id="fin-margen" min="10" max="70" value="37" step="1" oninput="finRecalcPrecio()" style="flex:1;accent-color:var(--terra)">
+            <span style="font-family:monospace;font-size:13px;font-weight:600;width:36px;text-align:right" id="fin-margen-out">37%</span>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border-radius:8px;padding:13px 15px">
+          <div style="display:flex;justify-content:space-between;padding:5px 0;font-size:13px;border-bottom:1px solid var(--border)"><span style="color:var(--brown)">Costo base</span><span id="fin-r-base" style="font-family:monospace;font-weight:600">Bs. 0.00</span></div>
+          <div style="display:flex;justify-content:space-between;padding:5px 0;font-size:13px;border-bottom:1px solid var(--border)"><span style="color:var(--brown)">+ Factor seguridad</span><span id="fin-r-factor" style="font-family:monospace;font-weight:600">Bs. 0.00</span></div>
+          <div style="display:flex;justify-content:space-between;padding:5px 0;font-size:13px;border-bottom:1px solid var(--border)"><span style="color:var(--brown)">Costo ajustado</span><span id="fin-r-ajustado" style="font-family:monospace;font-weight:600">Bs. 0.00</span></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0 3px;font-size:15px"><span style="font-weight:600">Precio sugerido</span><span id="fin-r-precio" style="font-family:monospace;font-weight:600;color:var(--terra2)">Bs. 0.00</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Insumos -->
+    <div class="section" style="margin-bottom:0">
+      <div class="section-head">
+        <div class="section-title">Insumos del pack</div>
+        <button class="btn btn-ghost btn-sm" onclick="finAddInsumo()">+ Agregar</button>
+      </div>
+      <div class="section-body" style="padding:12px 16px">
+        <div id="fin-insumos-list"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Registrar gasto -->
+  <div class="section">
+    <div class="section-head"><div class="section-title">Registrar gasto</div></div>
+    <div class="section-body">
+      <div class="form-grid form-grid-2">
+        <div class="field"><label>Descripción</label><input id="fin-gasto-desc" placeholder="Ej: Publicidad Instagram"></div>
+        <div class="field"><label>Monto (Bs.)</label><input type="number" id="fin-gasto-monto" value="0" min="0" step="0.01"></div>
+      </div>
+      <div class="form-actions" style="margin-top:12px;padding-top:12px">
+        <button class="btn btn-terra" onclick="finRegistrarGasto()">Registrar gasto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Movimientos -->
+  <div class="section">
+    <div class="section-head"><div class="section-title">Movimientos de campaña</div></div>
+    <div class="section-body" style="padding:0 20px">
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Descripción</th><th>Tipo</th><th style="text-align:right">Monto</th><th style="text-align:right">Acumulado</th><th></th>
+          </tr></thead>
+          <tbody id="fin-mov-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal nueva campaña finanzas -->
+<div class="modal-overlay" id="modal-nueva-campana">
+  <div class="modal">
+    <div class="modal-title">Nueva campaña</div>
+    <div class="field"><label>Nombre</label><input id="nueva-camp-input" placeholder="Ej: Día del Padre 2025"></div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="cerrarModalNuevaCampana()">Cancelar</button>
+      <button class="btn btn-primary" onclick="finCrearCampana()">Crear</button>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- LOADING OVERLAY -->
+<div id="loading-overlay" style="display:none;position:fixed;inset:0;background:rgba(43,40,37,0.55);z-index:500;align-items:center;justify-content:center;flex-direction:column;gap:14px">
+  <div style="width:40px;height:40px;border:3px solid rgba(240,234,214,0.2);border-top-color:var(--terra);border-radius:50%;animation:spin 0.8s linear infinite"></div>
+  <div id="loading-msg" style="color:var(--cream-txt);font-family:'Cormorant Garamond',serif;font-size:18px;font-style:italic">Cargando...</div>
+</div>
+<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+
+<!-- MODAL EDITAR -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-title">Editar Pedido</div>
+    <input type="hidden" id="edit-id">
+    <div style="margin-bottom:16px">
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--brown);margin-bottom:10px;">Cliente</div>
+      <div class="form-grid form-grid-2">
+        <div class="field"><label>Cliente</label><input id="edit-cliente" type="text"></div>
+        <div class="field"><label>Celular</label><input id="edit-celular" type="text"></div>
+        <div class="field"><label>Fecha y Hora Entrega</label><input id="edit-entrega" type="datetime-local"></div>
+        <div class="field"><label>Método Entrega</label><select id="edit-metodo-entrega"><option>Recoge en tienda</option><option>Delivery</option></select></div>
+        <div class="field form-full"><label>Dirección</label><input id="edit-direccion" type="text"></div>
+        <div class="field"><label>Método Pago</label><select id="edit-metodo-pago"><option value="">—</option><option>QR</option><option>Efectivo</option></select></div>
+        <div class="field"><label>Cobrado por</label><select id="edit-cobrador"><option value="">— Sin asignar —</option><option>Alfonzo</option><option>Andrea</option></select></div>
+        <div class="field"><label>Monto Pagado (Bs)</label><input id="edit-pagado" type="number" min="0" step="0.01"></div>
+        <div class="field"><label>Estado</label>
+          <select id="edit-estado">
+            <option>Reservado</option><option>Pago Reserva</option><option>Entregado</option>
+          </select>
+        </div>
+        <div class="field form-full"><label>Observaciones</label><textarea id="edit-obs"></textarea></div>
+      </div>
+    </div>
+    <div style="margin-bottom:16px">
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--brown);margin-bottom:10px;">Packs</div>
+      <div class="lineas-container" id="edit-lineas-container"></div>
+      <button class="btn-add-linea" onclick="agregarLineaEdit()">+ Agregar pack</button>
+    </div>
+    <div class="resumen-pedido" id="edit-resumen">
+      <div class="resumen-item"><div class="resumen-label">Packs</div><div class="resumen-value" id="er-packs">0</div></div>
+      <div class="resumen-item"><div class="resumen-label">Total</div><div class="resumen-value" id="er-total">Bs. 0</div></div>
+      <div class="resumen-item"><div class="resumen-label">Pagado</div><div class="resumen-value" id="er-pagado">Bs. 0</div></div>
+      <div class="resumen-item"><div class="resumen-label">Saldo</div><div class="resumen-value" id="er-saldo" style="color:var(--terra)">Bs. 0</div></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-danger btn-sm" onclick="eliminarPedido()">Eliminar pedido</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="actualizarPedido()">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PRECIO = 90;
+let sortCol = null;
+let sortDir = 1; // 1 asc, -1 desc
+const SUPABASE_URL = 'https://skuvohsceadmafrrjaol.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_oK7i0iM12uu5ZdobtjO5xQ_8PP_ylkU';
+let lineaCount = 0;
+let editLineaCount = 0;
+
+// ── SUPABASE API HELPERS ──
+async function sbFetch(path, options={}) {
+  const res = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
+    ...options,
+    headers: {
+      'apikey': SUPABASE_KEY,
+      'Authorization': 'Bearer ' + SUPABASE_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': options.prefer || '',
+      ...options.headers
+    }
+  });
+  if (!res.ok) { const err = await res.text(); throw new Error(err); }
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+async function loadData() {
+  const rows = await sbFetch('pedidos?select=*&order=id.asc');
+  return (rows||[]).map(r => ({
+    id: r.id, cliente: r.cliente, celular: r.celular,
+    lineas: r.lineas||[], entrega: r.entrega,
+    metodoEntrega: r.metodo_entrega, metodoPago: r.metodo_pago,
+    cobrador: r.cobrador, pagado: r.pagado||0,
+    estado: r.estado, obs: r.obs, direccion: r.direccion,
+    fechaPedido: r.fecha_pedido
+  }));
+}
+
+async function saveNewPedido(p) {
+  const row = {
+    cliente: p.cliente, celular: p.celular, lineas: p.lineas,
+    entrega: p.entrega||null, metodo_entrega: p.metodoEntrega,
+    metodo_pago: p.metodoPago, cobrador: p.cobrador,
+    pagado: p.pagado, estado: p.estado, obs: p.obs, direccion: p.direccion
+  };
+  const res = await sbFetch('pedidos', {
+    method: 'POST', prefer: 'return=representation',
+    body: JSON.stringify(row)
+  });
+  return res[0];
+}
+
+async function updatePedido(id, changes) {
+  const map = {
+    cliente:'cliente', celular:'celular', lineas:'lineas',
+    entrega:'entrega', metodoEntrega:'metodo_entrega',
+    metodoPago:'metodo_pago', cobrador:'cobrador',
+    pagado:'pagado', estado:'estado', obs:'obs', direccion:'direccion'
+  };
+  const row = {};
+  Object.entries(changes).forEach(([k,v]) => { if(map[k]) row[map[k]] = v; });
+  await sbFetch('pedidos?id=eq.'+id, { method: 'PATCH', body: JSON.stringify(row) });
+}
+
+async function deletePedido(id) {
+  await sbFetch('pedidos?id=eq.'+id, { method: 'DELETE' });
+}
+
+async function loadStock() {
+  const rows = await sbFetch('stock?select=*');
+  const s = {op1:6, op2:6};
+  (rows||[]).forEach(r => { s[r.opcion] = r.cantidad; });
+  return s;
+}
+
+async function saveStock(op, cantidad) {
+  await sbFetch('stock?opcion=eq.'+op, {
+    method: 'PATCH', body: JSON.stringify({cantidad})
+  });
+}
+
+async function loadStockScrunchies() {
+  const rows = await sbFetch('stock_scrunchies?select=*');
+  const s = {};
+  (rows||[]).forEach(r => { s[r.color] = r.cantidad; });
+  return s;
+}
+
+async function saveStockScrunchie(color, cantidad) {
+  await sbFetch('stock_scrunchies?color=eq.' + color, {
+    method: 'PATCH', body: JSON.stringify({cantidad})
+  });
+}
+
+function getReservadosScrunchie(data, color) {
+  let count = 0;
+  data.filter(p => p.estado !== 'Entregado').forEach(p => {
+    (p.lineas||[]).forEach(l => { if(l.scrunchie === color) count++; });
+  });
+  return count;
+}
+
+async function cambiarStockScrunchie(color, delta) {
+  const s = await loadStockScrunchies();
+  const nueva = Math.max(0, (s[color]||0) + delta);
+  await saveStockScrunchie(color, nueva);
+  const pedidos = await loadData();
+  await renderStockScrunchies(pedidos);
+}
+
+async function loadListos() {
+  const rows = await sbFetch('produccion_listos?select=key');
+  return (rows||[]).map(r => r.key);
+}
+
+async function addListo(key) {
+  await sbFetch('produccion_listos', {
+    method: 'POST', body: JSON.stringify({key})
+  });
+}
+
+// Loading state
+function showLoading(msg='Cargando...') {
+  document.getElementById('loading-overlay').style.display='flex';
+  document.getElementById('loading-msg').textContent=msg;
+}
+function hideLoading() {
+  document.getElementById('loading-overlay').style.display='none';
+}
+let currentTab = 'todos';
+
+async function showPage(page) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.getElementById('nav-'+page).classList.add('active');
+  if(page==='dashboard')  await renderDashboard();
+  if(page==='pedidos')    await renderPedidos();
+  if(page==='stock')      { await renderStock(); await renderStockScrunchies(await loadData()); }
+  if(page==='produccion') await renderProduccion();
+  if(page==='finanzas')   { await finRender(); window.scrollTo(0,0); }
+}
+function setTab(tab,el) {
+  currentTab=tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderPedidos();  // intentionally not awaited — UI updates progressively
+}
+function fmt(n){ return 'Bs. '+Number(n).toFixed(2); }
+function fmtDT(iso){
+  if(!iso) return '—';
+  const d=new Date(iso);
+  return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function fmtFechaCorta(iso){
+  if(!iso) return 'Sin fecha';
+  const d=new Date(iso);
+  const hoy=new Date(), man=new Date(); man.setDate(hoy.getDate()+1);
+  const meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const dias=['dom','lun','mar','mié','jue','vie','sáb'];
+  if(d.toDateString()===hoy.toDateString()) return 'Hoy · '+d.getDate()+' '+meses[d.getMonth()];
+  if(d.toDateString()===man.toDateString()) return 'Mañana · '+d.getDate()+' '+meses[d.getMonth()];
+  return dias[d.getDay()]+' · '+d.getDate()+' de '+['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][d.getMonth()];
+}
+function isToday(iso){
+  if(!iso) return false;
+  const d=new Date(iso),t=new Date();
+  return d.getDate()===t.getDate()&&d.getMonth()===t.getMonth()&&d.getFullYear()===t.getFullYear();
+}
+function badgeEstado(e){
+  const m={'Reservado':'badge-yellow','Pago Reserva':'badge-blue','Entregado':'badge-green'};
+  return '<span class="badge '+(m[e]||'badge-grey')+'">'+e+'</span>';
+}
+function getReservados(data,op){
+  // Conta todos los pedidos excepto los eliminados — los entregados también usaron stock
+  let count=0;
+  data.forEach(p=>{
+    (p.lineas||[]).forEach(l=>{ if(l.collar===op) count++; });
+  });
+  return count;
+}
+function getDisponibilidad(data,pedido,stock){
+  const lineas=pedido.lineas||[];
+  for(const l of lineas){
+    const op=l.collar;
+    const stockOp=op==='Opción 1'?stock.op1:stock.op2;
+    const todosPedidos=[...data].sort((a,b)=>new Date(a.entrega)-new Date(b.entrega));
+    let acum=0;
+    for(const p of todosPedidos){
+      (p.lineas||[]).forEach(ll=>{ if(ll.collar===op) acum++; });
+      if(p.id===pedido.id) break;
+    }
+    if(acum>stockOp) return '⏳ En espera';
+  }
+  return '✓ Confirmado';
+}
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ── LÍNEAS NUEVO ──
+function crearLineaHTML(idx, prefix, collar='', scrunchie=''){
+  return `<div class="linea" id="${prefix}-linea-${idx}">
+    <div class="linea-header">
+      <span class="linea-num">Pack ${idx}</span>
+      ${idx>1?`<button class="btn btn-danger btn-sm" onclick="quitarLinea('${prefix}',${idx})">× Quitar</button>`:''}
+    </div>
+    <div class="linea-grid">
+      <div class="field"><label>Opción de Collar *</label>
+        <select id="${prefix}-collar-${idx}" onchange="actualizarResumen('${prefix}')">
+          <option value="">— Elegir —</option>
+          <option ${collar==='Opción 1'?'selected':''}>Opción 1</option>
+          <option ${collar==='Opción 2'?'selected':''}>Opción 2</option>
+        </select>
+      </div>
+      <div class="field"><label>Color Scrunchie *</label>
+        <select id="${prefix}-scrunchie-${idx}" onchange="actualizarResumen('${prefix}')">
+          <option value="">— Elegir —</option>
+          <option ${scrunchie==='Amarillo'?'selected':''}>Amarillo</option>
+          <option ${scrunchie==='Verde'?'selected':''}>Verde</option>
+          <option ${scrunchie==='Celeste'?'selected':''}>Celeste</option>
+          <option ${scrunchie==='Rosado'?'selected':''}>Rosado</option>
+          <option ${scrunchie==='Beige'?'selected':''}>Beige</option>
+          <option ${scrunchie==='Morado'?'selected':''}>Morado</option>
+          <option ${scrunchie==='Rojo'?'selected':''}>Rojo</option>
+        </select>
+      </div>
+    </div>
+    <div class="linea-price">1 pack · <strong>Bs. 90</strong></div>
+  </div>`;
+}
+
+function agregarLinea(){
+  lineaCount++;
+  const c=document.getElementById('lineas-container');
+  c.insertAdjacentHTML('beforeend', crearLineaHTML(lineaCount,'f'));
+  actualizarResumen('f');
+}
+function agregarLineaEdit(){
+  editLineaCount++;
+  const c=document.getElementById('edit-lineas-container');
+  c.insertAdjacentHTML('beforeend', crearLineaHTML(editLineaCount,'e'));
+  actualizarResumen('e');
+}
+function quitarLinea(prefix, idx){
+  document.getElementById(`${prefix}-linea-${idx}`).remove();
+  actualizarResumen(prefix);
+}
+
+function getLineas(prefix){
+  const container=document.getElementById(prefix==='f'?'lineas-container':'edit-lineas-container');
+  const lineas=[];
+  container.querySelectorAll('.linea').forEach(el=>{
+    const id=el.id.split('-').pop();
+    const collar=document.getElementById(`${prefix}-collar-${id}`)?.value||'';
+    const scrunchie=document.getElementById(`${prefix}-scrunchie-${id}`)?.value||'';
+    lineas.push({collar,scrunchie});
+  });
+  return lineas;
+}
+
+function actualizarResumen(prefix){
+  const lineas=getLineas(prefix);
+  const n=lineas.length;
+  const total=n*PRECIO;
+  const pagado=parseFloat(document.getElementById(prefix==='f'?'f-pagado':'edit-pagado')?.value)||0;
+  const saldo=total-pagado;
+  if(prefix==='f'){
+    document.getElementById('r-packs').textContent=n;
+    document.getElementById('r-total').textContent=fmt(total);
+    document.getElementById('r-pagado').textContent=fmt(pagado);
+    document.getElementById('r-saldo').textContent=fmt(Math.max(0,saldo));
+  } else {
+    document.getElementById('er-packs').textContent=n;
+    document.getElementById('er-total').textContent=fmt(total);
+    document.getElementById('er-pagado').textContent=fmt(pagado);
+    document.getElementById('er-saldo').textContent=fmt(Math.max(0,saldo));
+  }
+}
+
+function toggleDir(){ document.getElementById('campo-dir').style.display=document.getElementById('f-metodo-entrega').value==='Delivery'?'':'none'; }
+
+function resetForm(){
+  ['f-cliente','f-celular','f-direccion','f-obs'].forEach(id=>document.getElementById(id).value='');
+  ['f-metodo-entrega','f-metodo-pago','f-cobrador'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-pagado').value='';
+  document.getElementById('f-estado').value='Reservado';
+  document.getElementById('f-entrega').value='';
+  document.getElementById('campo-dir').style.display='none';
+  document.getElementById('form-alert').innerHTML='';
+  lineaCount=0;
+  document.getElementById('lineas-container').innerHTML='';
+  agregarLinea();
+}
+
+async function guardarPedido(){
+  const cliente=document.getElementById('f-cliente').value.trim();
+  const celular=document.getElementById('f-celular').value.trim();
+  const entrega=document.getElementById('f-entrega').value;
+  const metodoEntrega=document.getElementById('f-metodo-entrega').value;
+  const metodoPago=document.getElementById('f-metodo-pago').value;
+  const pagado=parseFloat(document.getElementById('f-pagado').value)||0;
+  const estado=document.getElementById('f-estado').value;
+  const obs=document.getElementById('f-obs').value.trim();
+  const dir=document.getElementById('f-direccion').value.trim();
+  const lineas=getLineas('f');
+  const alertEl=document.getElementById('form-alert');
+  if(!cliente||!entrega||!metodoEntrega){
+    alertEl.innerHTML='<div class="alert alert-warn"><span class="alert-icon">◇</span><div class="alert-body"><strong>Campos incompletos</strong>Cliente, fecha de entrega y método son obligatorios.</div></div>';
+    return;
+  }
+  if(lineas.length===0||lineas.some(l=>!l.collar)||lineas.some(l=>!l.scrunchie)){
+    alertEl.innerHTML='<div class="alert alert-warn"><span class="alert-icon">◇</span><div class="alert-body"><strong>Elegí la opción de collar</strong>Todos los packs deben tener opción de collar y color de scrunchie.</div></div>';
+    return;
+  }
+  alertEl.innerHTML='';
+  showLoading('Guardando pedido...');
+  try {
+    const cobrador=document.getElementById('f-cobrador').value;
+    const p={cliente,celular,lineas,entrega,metodoEntrega,metodoPago,cobrador,pagado,estado,obs,direccion:metodoEntrega==='Delivery'?dir:'',fechaPedido:new Date().toISOString()};
+    const saved = await saveNewPedido(p);
+    resetForm();
+    toast(`Pedido #${saved.id} · ${cliente} guardado`);
+    await renderSidebarStock();
+  await renderStockScrunchies(data);
+  } catch(e) { alert('Error guardando: '+e.message); }
+  finally { hideLoading(); }
+  renderCaja(data);
+}
+
+function renderCaja(data){
+  ['Alfonzo','Andrea'].forEach(nombre => {
+    const pedidos = data.filter(p => p.cobrador === nombre);
+    const total   = pedidos.reduce((s,p) => s + (p.lineas||[]).length * PRECIO, 0);
+    const cobrado = pedidos.filter(p => p.estado === 'Pago Reserva' || p.estado === 'Entregado')
+                           .reduce((s,p) => s + (p.pagado||0), 0);
+    const pendiente = total - cobrado;
+    const id = 'caja-' + nombre.toLowerCase();
+
+    // Build per-pedido breakdown
+    const filas = pedidos.map(p => {
+      const totalP = (p.lineas||[]).length * PRECIO;
+      const pagadoP = p.pagado || 0;
+      const tienePago = p.estado === 'Pago Reserva' || p.estado === 'Entregado';
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border)">
+        <div>
+          <div style="font-size:13px;font-weight:600">${p.cliente}</div>
+          <div style="font-size:11px;color:var(--brown);margin-top:1px">${(p.lineas||[]).length} pack${(p.lineas||[]).length>1?'s':''} · ${badgeEstado(p.estado)}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:12px;color:var(--brown)">${fmt(totalP)}</div>
+          ${tienePago
+            ? `<div style="font-size:12px;font-weight:600;color:var(--green-txt)">+ ${fmt(pagadoP)}</div>`
+            : `<div style="font-size:11px;color:var(--brown);font-style:italic">pendiente</div>`
+          }
+        </div>
+      </div>`;
+    }).join('');
+
+    document.getElementById(id).innerHTML = `
+      <div class="section-head">
+        <div class="section-title">${nombre}</div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <span style="font-size:11px;color:var(--brown)">${pedidos.length} pedido${pedidos.length!==1?'s':''}</span>
+        </div>
+      </div>
+      <div class="section-body" style="padding:16px 20px">
+        <!-- Totales -->
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
+          <div style="text-align:center;padding:10px;background:var(--bg2);border-radius:8px">
+            <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--brown);margin-bottom:5px">Asignado</div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:400;color:#9a9490">${fmt(total)}</div>
+          </div>
+          <div style="text-align:center;padding:10px;background:var(--green-bg);border-radius:8px">
+            <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--green-txt);margin-bottom:5px">Cobrado</div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:400;color:var(--green-txt)">${fmt(cobrado)}</div>
+          </div>
+          <div style="text-align:center;padding:10px;background:${pendiente>0?'var(--red-bg)':'var(--green-bg)'};border-radius:8px">
+            <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:${pendiente>0?'var(--red-txt)':'var(--green-txt)'};margin-bottom:5px">Pendiente</div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:400;color:${pendiente>0?'var(--red-txt)':'var(--green-txt)'}">
+              ${pendiente>0?fmt(pendiente):'✓ Todo cobrado'}
+            </div>
+          </div>
+        </div>
+        <!-- Detalle por pedido -->
+        ${pedidos.length===0
+          ? '<div style="text-align:center;padding:16px;color:var(--brown);font-style:italic;font-size:13px">Sin pedidos asignados</div>'
+          : `<div style="max-height:180px;overflow-y:auto">${filas}</div>`
+        }
+      </div>`;
+  });
+}
+
+// ── DASHBOARD ──
+async function renderDashboard(){
+  const [data,stock,listos]=await Promise.all([loadData(),loadStock(),loadListos()]);
+  const now=new Date();
+  document.getElementById('dash-date').textContent=now.toLocaleDateString('es-BO',{weekday:'long',day:'numeric',month:'long'});
+  const activos=data.filter(p=>p.estado!=='Entregado');
+  const totalSaldo=activos.reduce((s,p)=>{const t=(p.lineas||[]).length*PRECIO; return s+(t-(p.pagado||0));},0);
+  document.getElementById('kpi-total').textContent=data.reduce((s,p)=>s+(p.lineas||[]).length,0);
+  document.getElementById('kpi-saldo').textContent=fmt(Math.max(0,totalSaldo));
+  document.getElementById('kpi-entregados').textContent=data.filter(p=>p.estado==='Entregado').length;
+  document.getElementById('kpi-recaudado').textContent=fmt(data.reduce((s,p)=>s+(p.pagado||0),0));
+  const res1=getReservados(data,'Opción 1'),res2=getReservados(data,'Opción 2');
+  const pend1=Math.max(0,res1-stock.op1),pend2=Math.max(0,res2-stock.op2);
+  let alerts='';
+  if(pend1>0) alerts+=`<div class="alert alert-warn"><span class="alert-icon">◈</span><div class="alert-body"><strong>Restokear · Collar Opción 1</strong>Faltan ${pend1} unidad(es) para cubrir todos los pedidos activos.</div></div>`;
+  if(pend2>0) alerts+=`<div class="alert alert-warn"><span class="alert-icon">◈</span><div class="alert-body"><strong>Restokear · Collar Opción 2</strong>Faltan ${pend2} unidad(es) para cubrir todos los pedidos activos.</div></div>`;
+  const sinAd=data.filter(p=>p.estado==='Reservado'&&(p.pagado||0)===0).length;
+  if(sinAd>0) alerts+=`<div class="alert alert-info"><span class="alert-icon">◇</span><div class="alert-body"><strong>${sinAd} pedido(s) sin adelanto</strong>Recordá pedir el 50% del total para confirmar.</div></div>`;
+  if(!alerts) alerts='<div class="alert alert-ok"><span class="alert-icon">◈</span><div class="alert-body"><strong>Todo en orden</strong>No hay alertas pendientes.</div></div>';
+  document.getElementById('dash-alerts').innerHTML=alerts;
+
+  // Entregas hoy
+  const hoy=data.filter(p=>isToday(p.entrega)&&p.estado!=='Entregado').sort((a,b)=>new Date(a.entrega)-new Date(b.entrega));
+  document.getElementById('entregas-hoy').innerHTML=hoy.length===0
+    ?'<div class="empty"><div class="ei">◻</div><p>No hay entregas para hoy.</p></div>'
+    :hoy.map(p=>{ const todosListos=listos; 
+      const lineasDesc=(p.lineas||[]).map(l=>`${l.collar} · ${l.scrunchie||'—'}`).join(', ');
+      const dirInfo=p.metodoEntrega==='Delivery'&&p.direccion?`<div style="font-size:11px;color:var(--terra);margin-top:2px">📍 ${p.direccion}</div>`:'';
+      const totalP=(p.lineas||[]).length*PRECIO;
+      return `<div class="delivery-item" style="flex-wrap:wrap;gap:8px">
+        <div class="delivery-time">${fmtDT(p.entrega).split(' ')[1]}</div>
+        <div class="delivery-info">
+          <div class="delivery-name">${p.cliente}</div>
+          <div class="delivery-detail">${p.metodoEntrega==='Delivery'?'🛵 Delivery':'🏪 Tienda'} · ${lineasDesc}</div>
+          ${dirInfo}
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0">
+          ${badgeEstado(p.estado)}
+          ${(()=>{ const disp=getDisponibilidad(data,p,stock); return disp==='✓ Confirmado'?'<span class="badge badge-green" style="font-size:10px">✓ Stock OK</span>':'<span class="badge badge-yellow" style="font-size:10px">⏳ Sin stock</span>'; })()}
+          ${(()=>{ const keys=(p.lineas||[]).map((_,i)=>p.id+'-'+i); const listo=keys.every(k=>listos.includes(k)); return listo?'<span class="badge badge-green" style="font-size:10px">✦ Listo</span>':'<span class="badge badge-grey" style="font-size:10px">⧖ En producción</span>'; })()}
+          <button onclick="marcarEntregado(${p.id})"
+            style="display:flex;align-items:center;gap:5px;padding:5px 12px;border-radius:6px;border:1.5px solid var(--sage);background:var(--green-bg);color:var(--green-txt);font-size:11.5px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap;transition:all 0.14s"
+            onmouseover="this.style.background='#c0e8c4'"
+            onmouseout="this.style.background='var(--green-bg)'">
+            ✓ Entregar · ${fmt(totalP)}
+          </button>
+        </div>
+      </div>`;
+    }).join('');
+
+  // Próximas entregas (todo lo pendiente después de hoy, ordenado por fecha)
+  const ahora=new Date();
+  const hoyFin=new Date(ahora.getFullYear(),ahora.getMonth(),ahora.getDate(),23,59,59);
+  const activosNoEntregados=data.filter(p=>p.estado!=='Entregado');
+  const proximas=activosNoEntregados.filter(p=>p.entrega&&new Date(p.entrega)>hoyFin).sort((a,b)=>new Date(a.entrega)-new Date(b.entrega));
+  const sinFecha=activosNoEntregados.filter(p=>!p.entrega);
+  const proximasEl=document.getElementById('proximas-entregas');
+  const proximasCount=document.getElementById('proximas-count');
+  const totalProximas=proximas.length+sinFecha.length;
+
+  function buildEntregaCard(p,_listos){
+    const lineasDesc=(p.lineas||[]).map(l=>`${l.collar} · ${l.scrunchie||'—'}`).join(', ');
+    const hora=p.entrega?fmtDT(p.entrega).split(' ')[1]:'—';
+    const dirInfo=p.metodoEntrega==='Delivery'&&p.direccion?`<div style="font-size:10.5px;color:var(--terra);margin-top:1px">📍 ${p.direccion}</div>`:'';
+    const totalP=(p.lineas||[]).length*PRECIO;
+    return `<div style="display:flex;align-items:flex-start;gap:10px;padding:9px 12px;background:var(--bg2);border-radius:7px;border-left:2px solid var(--terra)">
+      <div style="font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:300;font-style:italic;color:var(--terra);min-width:42px;padding-top:1px">${hora}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600;font-size:13px">${p.cliente}</div>
+        <div style="font-size:11px;color:var(--brown);margin-top:1px">${p.metodoEntrega==='Delivery'?'🛵':'🏪'} ${lineasDesc}</div>
+        ${dirInfo}
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0">
+        ${badgeEstado(p.estado)}
+        ${(()=>{ const disp=getDisponibilidad(data,p,stock); return disp==='✓ Confirmado'?'<span class="badge badge-green" style="font-size:10px">✓ Stock OK</span>':'<span class="badge badge-yellow" style="font-size:10px">⏳ Sin stock</span>'; })()}
+        ${(()=>{ const keys=(p.lineas||[]).map((_,i)=>p.id+'-'+i); const listo=keys.every(k=>(_listos||[]).includes(k)); return listo?'<span class="badge badge-green" style="font-size:10px">✦ Listo</span>':'<span class="badge badge-grey" style="font-size:10px">⧖ En producción</span>'; })()}
+        <button onclick="marcarEntregado(${p.id})"
+          style="display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:6px;border:1.5px solid var(--sage);background:var(--green-bg);color:var(--green-txt);font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap;transition:all 0.14s"
+          onmouseover="this.style.background='#c0e8c4'"
+          onmouseout="this.style.background='var(--green-bg)'">
+          ✓ Entregar · ${fmt(totalP)}
+        </button>
+      </div>
+    </div>`;
+  }
+
+  if(totalProximas===0){
+    proximasCount.textContent='';
+    proximasEl.innerHTML='<div class="empty"><div class="ei">◻</div><p>No hay entregas próximas.</p></div>';
+  } else {
+    proximasCount.textContent=totalProximas+' pendiente'+(totalProximas>1?'s':'');
+    const porDia={};
+    proximas.forEach(p=>{
+      const fk=fechaKey(p.entrega);
+      if(!porDia[fk]) porDia[fk]={label:fmtFechaCorta(p.entrega),peds:[]};
+      porDia[fk].peds.push(p);
+    });
+    let html2=Object.entries(porDia).sort((a,b)=>a[0].localeCompare(b[0])).map(([fk,dia])=>`
+      <div style="margin-bottom:14px">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--brown);margin-bottom:7px;padding-bottom:5px;border-bottom:1px solid var(--border)">${dia.label}</div>
+        <div style="display:flex;flex-direction:column;gap:6px">${dia.peds.map(p=>buildEntregaCard(p,listos)).join('')}</div>
+      </div>`).join('');
+    if(sinFecha.length>0){
+      html2+=`<div style="margin-bottom:14px">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--brown);margin-bottom:7px;padding-bottom:5px;border-bottom:1px solid var(--border)">Sin fecha asignada</div>
+        <div style="display:flex;flex-direction:column;gap:6px">${sinFecha.map(p=>buildEntregaCard(p,listos)).join('')}</div>
+      </div>`;
+    }
+    proximasEl.innerHTML=html2;
+  }
+
+  const pendPago=data.filter(p=>p.estado!=='Entregado'&&((p.lineas||[]).length*PRECIO-(p.pagado||0))>0);
+  document.getElementById('pendientes-pago').innerHTML=pendPago.length===0
+    ?'<div class="empty"><div class="ei">◈</div><p>Todos los pedidos activos están saldados.</p></div>'
+    :`<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr>${['Cliente','Packs','Total','Pagado','Saldo','Estado'].map(h=>`<th style="text-align:left;padding:8px 11px;background:var(--charcoal);color:var(--cream-txt);font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase">${h}</th>`).join('')}</tr></thead><tbody>${pendPago.map((p,i)=>{const t=(p.lineas||[]).length*PRECIO,s=t-(p.pagado||0);return `<tr style="border-bottom:1px solid var(--border);background:${i%2?'var(--bg2)':'var(--surface)'}"><td style="padding:9px 11px;font-weight:600">${p.cliente}</td><td style="padding:9px 11px">${(p.lineas||[]).length}</td><td style="padding:9px 11px">${fmt(t)}</td><td style="padding:9px 11px">${fmt(p.pagado||0)}</td><td style="padding:9px 11px;color:var(--red-txt);font-weight:600">${fmt(s)}</td><td style="padding:9px 11px">${badgeEstado(p.estado)}</td></tr>`;}).join('')}</tbody></table>`;
+  await renderSidebarStock();
+  renderCaja(data);
+}
+
+function renderCaja(data){
+  ['Alfonzo','Andrea'].forEach(nombre => {
+    const pedidos = data.filter(p => p.cobrador === nombre);
+    const total   = pedidos.reduce((s,p) => s + (p.lineas||[]).length * PRECIO, 0);
+    const cobrado = pedidos.filter(p => p.estado === 'Pago Reserva' || p.estado === 'Entregado')
+                           .reduce((s,p) => s + (p.pagado||0), 0);
+    const pendiente = total - cobrado;
+    const id = 'caja-' + nombre.toLowerCase();
+
+    // Build per-pedido breakdown
+    const filas = pedidos.map(p => {
+      const totalP = (p.lineas||[]).length * PRECIO;
+      const pagadoP = p.pagado || 0;
+      const tienePago = p.estado === 'Pago Reserva' || p.estado === 'Entregado';
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border)">
+        <div>
+          <div style="font-size:13px;font-weight:600">${p.cliente}</div>
+          <div style="font-size:11px;color:var(--brown);margin-top:1px">${(p.lineas||[]).length} pack${(p.lineas||[]).length>1?'s':''} · ${badgeEstado(p.estado)}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:12px;color:var(--brown)">${fmt(totalP)}</div>
+          ${tienePago
+            ? `<div style="font-size:12px;font-weight:600;color:var(--green-txt)">+ ${fmt(pagadoP)}</div>`
+            : `<div style="font-size:11px;color:var(--brown);font-style:italic">pendiente</div>`
+          }
+        </div>
+      </div>`;
+    }).join('');
+
+    document.getElementById(id).innerHTML = `
+      <div class="section-head">
+        <div class="section-title">${nombre}</div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <span style="font-size:11px;color:var(--brown)">${pedidos.length} pedido${pedidos.length!==1?'s':''}</span>
+        </div>
+      </div>
+      <div class="section-body" style="padding:16px 20px">
+        <!-- Totales -->
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
+          <div style="text-align:center;padding:10px;background:var(--bg2);border-radius:8px">
+            <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--brown);margin-bottom:5px">Asignado</div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:400;color:#9a9490">${fmt(total)}</div>
+          </div>
+          <div style="text-align:center;padding:10px;background:var(--green-bg);border-radius:8px">
+            <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--green-txt);margin-bottom:5px">Cobrado</div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:400;color:var(--green-txt)">${fmt(cobrado)}</div>
+          </div>
+          <div style="text-align:center;padding:10px;background:${pendiente>0?'var(--red-bg)':'var(--green-bg)'};border-radius:8px">
+            <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:${pendiente>0?'var(--red-txt)':'var(--green-txt)'};margin-bottom:5px">Pendiente</div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:400;color:${pendiente>0?'var(--red-txt)':'var(--green-txt)'}">
+              ${pendiente>0?fmt(pendiente):'✓ Todo cobrado'}
+            </div>
+          </div>
+        </div>
+        <!-- Detalle por pedido -->
+        ${pedidos.length===0
+          ? '<div style="text-align:center;padding:16px;color:var(--brown);font-style:italic;font-size:13px">Sin pedidos asignados</div>'
+          : `<div style="max-height:180px;overflow-y:auto">${filas}</div>`
+        }
+      </div>`;
+  });
+}
+
+async function renderSidebarStock(){
+  const [data,stock]=await Promise.all([loadData(),loadStock()]);
+  const res1=getReservados(data,'Opción 1'),res2=getReservados(data,'Opción 2');
+  const disp1=stock.op1-res1,disp2=stock.op2-res2;
+  const el1=document.getElementById('mini-op1'),el2=document.getElementById('mini-op2');
+  el1.textContent=Math.max(0,disp1)+' disp.'; el1.className='s-val '+(disp1<=0?'s-danger':disp1<=2?'s-warn':'s-ok');
+  el2.textContent=Math.max(0,disp2)+' disp.'; el2.className='s-val '+(disp2<=0?'s-danger':disp2<=2?'s-warn':'s-ok');
+}
+
+// ── PEDIDOS TABLE ──
+function sortTable(col) {
+  if (sortCol === col) sortDir *= -1;
+  else { sortCol = col; sortDir = 1; }
+  renderPedidos();
+}
+
+async function renderPedidos(){
+  const [data,stock]=await Promise.all([loadData(),loadStock()]);
+  const buscar=(document.getElementById('buscar')?.value||'').toLowerCase();
+  const fe=document.getElementById('filtro-entrega')?.value||'';
+  let filtered=data;
+  if(currentTab!=='todos') filtered=filtered.filter(p=>p.estado===currentTab);
+  if(buscar) filtered=filtered.filter(p=>p.cliente.toLowerCase().includes(buscar));
+  if(fe) filtered=filtered.filter(p=>p.metodoEntrega===fe);
+  document.getElementById('pedidos-count').textContent=`${filtered.length} de ${data.length} pedidos`;
+  if(sortCol){
+    filtered.sort((a,b)=>{
+      let va,vb;
+      if(sortCol==='cliente'){va=a.cliente.toLowerCase();vb=b.cliente.toLowerCase();}
+      else if(sortCol==='entrega'){va=new Date(a.entrega||0);vb=new Date(b.entrega||0);}
+      else if(sortCol==='total'){va=(a.lineas||[]).length*PRECIO;vb=(b.lineas||[]).length*PRECIO;}
+      else if(sortCol==='pagado'){va=a.pagado||0;vb=b.pagado||0;}
+      else if(sortCol==='saldo'){va=(a.lineas||[]).length*PRECIO-(a.pagado||0);vb=(b.lineas||[]).length*PRECIO-(b.pagado||0);}
+      else if(sortCol==='estado'){va=a.estado||'';vb=b.estado||'';}
+      else if(sortCol==='id'){va=a.id;vb=b.id;}
+      if(va<vb) return -1*sortDir; if(va>vb) return 1*sortDir; return 0;
+    });
+  }
+  const tbody=document.getElementById('tbody-pedidos'),empty=document.getElementById('pedidos-empty');
+  if(filtered.length===0){tbody.innerHTML='';empty.style.display='';return;}
+  empty.style.display='none';
+  tbody.innerHTML=filtered.map(p=>{
+    const t=(p.lineas||[]).length*PRECIO,saldo=t-(p.pagado||0),disp=getDisponibilidad(data,p,stock);
+    const packsHtml='<div class="lineas-tabla">'+((p.lineas||[]).map(l=>`<div class="linea-tag">🎁 ${l.collar}${l.scrunchie?' · '+l.scrunchie:''}</div>`).join(''))+'</div>';
+    return `<tr>
+      <td style="font-size:12px;color:var(--brown)">#${p.id}</td>
+      <td class="td-name">${p.cliente}</td>
+      <td style="font-size:12px">${p.celular||'—'}</td>
+      <td>${packsHtml}</td>
+      <td style="font-size:12px">${fmtDT(p.entrega)}</td>
+      <td style="font-size:12px">${p.metodoEntrega==='Delivery'?'🛵 Delivery':'🏪 Tienda'}</td>
+      <td style="font-size:12px;font-weight:600">${fmt(t)}</td>
+      <td style="font-size:12px">${fmt(p.pagado||0)}</td>
+      <td class="${saldo>0?'saldo-pend':'saldo-ok'}">${saldo>0?fmt(saldo):'✓'}</td>
+      <td class="${disp==='✓ Confirmado'?'disp-ok':'disp-wait'}">${disp}</td>
+      <td>${badgeEstado(p.estado)}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="openEdit(${p.id})">Editar</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── STOCK ──
+async function renderStockScrunchies(data) {
+  const stockScrunchies = await loadStockScrunchies();
+  const COLORES_SCRUNCHIE = ['Amarillo','Verde','Celeste','Rosado','Beige','Morado','Rojo'];
+  const scrunchieCards = COLORES_SCRUNCHIE.map(color => {
+    const cant = stockScrunchies[color] || 0;
+    const reservados = getReservadosScrunchie(data, color);
+    const faltan = Math.max(0, reservados - cant);
+    const c = COLORES_MAP[color] || '#ccc';
+    return `<div class="stock-card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <div style="width:14px;height:14px;border-radius:50%;background:${c};border:1.5px solid rgba(0,0,0,0.12);flex-shrink:0"></div>
+        <div class="sc-label">Scrunchie</div>
+      </div>
+      <div class="sc-name">${color}</div>
+      <div class="sc-controls">
+        <button class="sc-btn" onclick="cambiarStockScrunchie('${color}',-1)">−</button>
+        <div class="sc-num" id="sc-scrunchie-${color}">${cant}</div>
+        <button class="sc-btn" onclick="cambiarStockScrunchie('${color}',+1)">+</button>
+      </div>
+      <div class="sc-reserved">Reservados: <strong>${reservados}</strong></div>
+      <div class="sc-pending ${faltan>0?'warn':'ok'}">${faltan>0?'Faltan '+faltan+' para restokear':'Stock suficiente'}</div>
+    </div>`;
+  }).join('');
+  const el = document.getElementById('scrunchie-stock-grid');
+  if(el) el.innerHTML = scrunchieCards;
+}
+
+async function renderStock(){
+  const [stock,data]=await Promise.all([loadStock(),loadData()]);
+  const res1=getReservados(data,'Opción 1'),res2=getReservados(data,'Opción 2');
+  const pend1=Math.max(0,res1-stock.op1),pend2=Math.max(0,res2-stock.op2);
+  document.getElementById('stock-num-1').textContent=stock.op1;
+  document.getElementById('stock-num-2').textContent=stock.op2;
+  document.getElementById('stock-res-1').textContent=res1;
+  document.getElementById('stock-res-2').textContent=res2;
+  const p1=document.getElementById('stock-pend-1'),p2=document.getElementById('stock-pend-2');
+  p1.textContent=pend1>0?`Faltan ${pend1} para restokear`:'Stock suficiente'; p1.className='sc-pending '+(pend1>0?'warn':'ok');
+  p2.textContent=pend2>0?`Faltan ${pend2} para restokear`:'Stock suficiente'; p2.className='sc-pending '+(pend2>0?'warn':'ok');
+  const estados=['Reservado','Pago Reserva','Entregado'];
+  const bmap={'Reservado':'badge-yellow','Pago Reserva':'badge-blue','Entregado':'badge-green'};
+  document.getElementById('resumen-estado').innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:12px">${estados.map(e=>`<div style="flex:1;min-width:130px;text-align:center;padding:16px;background:var(--bg2);border-radius:8px;border:1px solid var(--border)"><div style="font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:300;color:var(--charcoal)">${data.filter(p=>p.estado===e).length}</div><div style="margin-top:8px"><span class="badge ${bmap[e]}">${e}</span></div></div>`).join('')}</div>`;
+  await renderSidebarStock();
+  renderCaja(data);
+}
+
+function renderCaja(data){
+  ['Alfonzo','Andrea'].forEach(nombre => {
+    const pedidos = data.filter(p => p.cobrador === nombre);
+    const total   = pedidos.reduce((s,p) => s + (p.lineas||[]).length * PRECIO, 0);
+    const cobrado = pedidos.filter(p => p.estado === 'Pago Reserva' || p.estado === 'Entregado')
+                           .reduce((s,p) => s + (p.pagado||0), 0);
+    const pendiente = total - cobrado;
+    const id = 'caja-' + nombre.toLowerCase();
+
+    // Build per-pedido breakdown
+    const filas = pedidos.map(p => {
+      const totalP = (p.lineas||[]).length * PRECIO;
+      const pagadoP = p.pagado || 0;
+      const tienePago = p.estado === 'Pago Reserva' || p.estado === 'Entregado';
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border)">
+        <div>
+          <div style="font-size:13px;font-weight:600">${p.cliente}</div>
+          <div style="font-size:11px;color:var(--brown);margin-top:1px">${(p.lineas||[]).length} pack${(p.lineas||[]).length>1?'s':''} · ${badgeEstado(p.estado)}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:12px;color:var(--brown)">${fmt(totalP)}</div>
+          ${tienePago
+            ? `<div style="font-size:12px;font-weight:600;color:var(--green-txt)">+ ${fmt(pagadoP)}</div>`
+            : `<div style="font-size:11px;color:var(--brown);font-style:italic">pendiente</div>`
+          }
+        </div>
+      </div>`;
+    }).join('');
+
+    document.getElementById(id).innerHTML = `
+      <div class="section-head">
+        <div class="section-title">${nombre}</div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <span style="font-size:11px;color:var(--brown)">${pedidos.length} pedido${pedidos.length!==1?'s':''}</span>
+        </div>
+      </div>
+      <div class="section-body" style="padding:16px 20px">
+        <!-- Totales -->
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
+          <div style="text-align:center;padding:10px;background:var(--bg2);border-radius:8px">
+            <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--brown);margin-bottom:5px">Asignado</div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:400;color:#9a9490">${fmt(total)}</div>
+          </div>
+          <div style="text-align:center;padding:10px;background:var(--green-bg);border-radius:8px">
+            <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--green-txt);margin-bottom:5px">Cobrado</div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:400;color:var(--green-txt)">${fmt(cobrado)}</div>
+          </div>
+          <div style="text-align:center;padding:10px;background:${pendiente>0?'var(--red-bg)':'var(--green-bg)'};border-radius:8px">
+            <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:${pendiente>0?'var(--red-txt)':'var(--green-txt)'};margin-bottom:5px">Pendiente</div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:400;color:${pendiente>0?'var(--red-txt)':'var(--green-txt)'}">
+              ${pendiente>0?fmt(pendiente):'✓ Todo cobrado'}
+            </div>
+          </div>
+        </div>
+        <!-- Detalle por pedido -->
+        ${pedidos.length===0
+          ? '<div style="text-align:center;padding:16px;color:var(--brown);font-style:italic;font-size:13px">Sin pedidos asignados</div>'
+          : `<div style="max-height:180px;overflow-y:auto">${filas}</div>`
+        }
+      </div>`;
+  });
+}
+
+async function cambiarStock(op,delta){
+  showLoading('Actualizando stock...');
+  try {
+    const stock=await loadStock();
+    const key=op===1?'op1':'op2';
+    const nueva=Math.max(0,stock[key]+delta);
+    await saveStock(key,nueva);
+    await renderStock();
+    toast(`Stock Opción ${op} → ${nueva} unidades`);
+  } catch(e) { alert('Error: '+e.message); }
+  finally { hideLoading(); }
+}
+
+// ── MODAL EDITAR ──
+async function openEdit(id){
+  const data=await loadData(),p=data.find(x=>x.id===id); if(!p) return;
+  document.getElementById('edit-id').value=id;
+  document.getElementById('edit-cliente').value=p.cliente;
+  document.getElementById('edit-celular').value=p.celular||'';
+  // Format entrega for datetime-local input (needs YYYY-MM-DDTHH:MM)
+  let entregaVal = '';
+  if(p.entrega) {
+    const d = new Date(p.entrega);
+    entregaVal = d.getFullYear()+'-'+
+      String(d.getMonth()+1).padStart(2,'0')+'-'+
+      String(d.getDate()).padStart(2,'0')+'T'+
+      String(d.getHours()).padStart(2,'0')+':'+
+      String(d.getMinutes()).padStart(2,'0');
+  }
+  document.getElementById('edit-entrega').value=entregaVal;
+  document.getElementById('edit-metodo-entrega').value=p.metodoEntrega||'Recoge en tienda';
+  document.getElementById('edit-metodo-pago').value=p.metodoPago||'';
+  document.getElementById('edit-cobrador').value=p.cobrador||'';
+  document.getElementById('edit-pagado').value=p.pagado||0;
+  document.getElementById('edit-estado').value=p.estado;
+  document.getElementById('edit-obs').value=p.obs||'';
+  document.getElementById('edit-direccion').value=p.direccion||'';
+  editLineaCount=0;
+  const c=document.getElementById('edit-lineas-container');
+  c.innerHTML='';
+  (p.lineas||[]).forEach(l=>{
+    editLineaCount++;
+    c.insertAdjacentHTML('beforeend', crearLineaHTML(editLineaCount,'e',l.collar,l.scrunchie));
+  });
+  actualizarResumen('e');
+  document.getElementById('edit-pagado').addEventListener('input',()=>actualizarResumen('e'));
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal(e){ if(!e||e.target===document.getElementById('modal-overlay')) document.getElementById('modal-overlay').classList.remove('open'); }
+
+async function actualizarPedido(){
+  const id=parseInt(document.getElementById('edit-id').value);
+  const data=await loadData(),idx=data.findIndex(p=>p.id===id); if(idx===-1) return;
+  const lineas=getLineas('e');
+  if(lineas.length===0||lineas.some(l=>!l.collar)||lineas.some(l=>!l.scrunchie)){
+    alert('Todos los packs deben tener una opción de collar seleccionada.');
+    return;
+  }
+  showLoading('Guardando cambios...');
+  try {
+    const changes = {
+      cliente:document.getElementById('edit-cliente').value.trim(),
+      celular:document.getElementById('edit-celular').value.trim(),
+      lineas,
+      entrega:document.getElementById('edit-entrega').value||null,
+      metodoEntrega:document.getElementById('edit-metodo-entrega').value,
+      metodoPago:document.getElementById('edit-metodo-pago').value,
+      cobrador:document.getElementById('edit-cobrador').value,
+      pagado:parseFloat(document.getElementById('edit-pagado').value)||0,
+      estado:document.getElementById('edit-estado').value,
+      obs:document.getElementById('edit-obs').value.trim(),
+      direccion:document.getElementById('edit-direccion').value.trim(),
+    };
+    await updatePedido(id, changes);
+    closeModal(); await renderPedidos(); await renderSidebarStock();
+    toast(`Pedido #${id} actualizado`);
+  } catch(e) { alert('Error: '+e.message); }
+  finally { hideLoading(); }
+}
+
+async function eliminarPedido(){
+  const id=parseInt(document.getElementById('edit-id').value);
+  if(!confirm(`Eliminar pedido #${id}?`)) return;
+  showLoading('Eliminando...');
+  try {
+    await deletePedido(id);
+    closeModal(); await renderPedidos(); await renderSidebarStock();
+    toast(`Pedido #${id} eliminado`);
+  } catch(e) { alert('Error: '+e.message); }
+  finally { hideLoading(); }
+}
+
+async function exportarDatos(){
+  const [pedidos,stock]=await Promise.all([loadData(),loadStock()]);
+  const payload={pedidos,stock,exportado:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='instante_pedidos_'+new Date().toISOString().slice(0,10)+'.json';
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('Datos exportados');
+}
+function importarDatos(event){
+  toast('Importación no disponible en modo online. Usá el formulario para cargar pedidos.');
+  event.target.value='';
+}
+
+
+// ── PRODUCCIÓN ──
+const COLORES_MAP = { 'Amarillo':'#F5D842','Verde':'#7BC67E','Celeste':'#7BC8E2','Rosado':'#F0A0B8','Beige':'#D4B896','Morado':'#A87DC8','Rojo':'#E05252' };
+
+function fmtFecha(iso){
+  if(!iso) return 'Sin fecha';
+  const d = new Date(iso);
+  const hoy = new Date();
+  const man = new Date(); man.setDate(hoy.getDate()+1);
+  const esHoy = d.toDateString()===hoy.toDateString();
+  const esMan = d.toDateString()===man.toDateString();
+  const dias = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const label = esHoy ? 'Hoy' : esMan ? 'Mañana' : dias[d.getDay()];
+  return `${label} · ${d.getDate()} de ${meses[d.getMonth()]}`;
+}
+
+function fechaKey(iso){
+  if(!iso) return '9999-99-99';
+  const d = new Date(iso);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+async function renderProduccion(){
+  const [data, listos] = await Promise.all([loadData(), loadListos()]);
+
+  // Collect all pending packs ordered by delivery date
+  const pendientes = [];
+  data.filter(p => p.estado !== 'Entregado').forEach(p => {
+    (p.lineas || []).forEach((l, idx) => {
+      const key = p.id + '-' + idx;
+      if (!listos.includes(key)) {
+        pendientes.push({
+          key, pedidoId: p.id, cliente: p.cliente,
+          collar: l.collar, scrunchie: l.scrunchie || '—',
+          entrega: p.entrega, fechaKey: fechaKey(p.entrega),
+          obs: p.obs || ''
+        });
+      }
+    });
+  });
+
+  document.getElementById('prod-contador').textContent = pendientes.length + ' pack(s) pendiente(s)';
+
+  const resumenEl = document.getElementById('prod-resumen');
+  const detalleEl = document.getElementById('prod-detalle');
+
+  if (pendientes.length === 0) {
+    resumenEl.innerHTML = '<div class="empty"><div class="ei">✦</div><p>¡Todo armado! No quedan packs pendientes.</p></div>';
+    detalleEl.innerHTML = '';
+    return;
+  }
+
+  // ── RESUMEN: agrupado por combinación (sin fecha), totales globales ──
+  const grupos = {};
+  pendientes.forEach(pk => {
+    const k = pk.collar + '|' + pk.scrunchie;
+    if (!grupos[k]) grupos[k] = { collar: pk.collar, scrunchie: pk.scrunchie, count: 0 };
+    grupos[k].count++;
+  });
+
+  resumenEl.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:11px">' +
+    Object.values(grupos).sort((a,b)=>b.count-a.count).map(g => {
+      const c = COLORES_MAP[g.scrunchie] || '#ccc';
+      return `<div style="background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:14px 16px;display:flex;align-items:center;gap:12px">
+        <div style="width:34px;height:34px;border-radius:50%;background:${c};flex-shrink:0;border:2px solid rgba(0,0,0,0.09)"></div>
+        <div>
+          <div style="font-weight:700;font-size:18px;color:var(--charcoal);line-height:1">${g.count}</div>
+          <div style="font-size:11.5px;color:var(--brown);margin-top:3px">${g.collar}</div>
+          <div style="font-size:11.5px;color:var(--brown)">${g.scrunchie}</div>
+        </div>
+      </div>`;
+    }).join('') + '</div>';
+
+  // ── DETALLE: agrupado por DÍA (EDD), dentro de cada día por combinación ──
+  const porDia = {};
+  pendientes.forEach(pk => {
+    if (!porDia[pk.fechaKey]) porDia[pk.fechaKey] = { label: fmtFecha(pk.entrega), packs: [] };
+    porDia[pk.fechaKey].packs.push(pk);
+  });
+
+  const diasOrdenados = Object.entries(porDia).sort((a,b) => a[0].localeCompare(b[0]));
+
+  detalleEl.innerHTML = diasOrdenados.map(([fk, dia]) => {
+    // dentro de cada día agrupar por combinación
+    const combos = {};
+    dia.packs.forEach(pk => {
+      const k = pk.collar + '|' + pk.scrunchie;
+      if (!combos[k]) combos[k] = { collar: pk.collar, scrunchie: pk.scrunchie, packs: [] };
+      combos[k].packs.push(pk);
+    });
+
+    const esHoy = fk === fechaKey(new Date().toISOString());
+    const headerColor = esHoy ? 'var(--terra)' : 'var(--charcoal)';
+
+    return `<div style="margin-bottom:24px">
+      <!-- Día header -->
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+        <div style="font-size:15px;font-weight:700;color:${headerColor}">${dia.label}</div>
+        <div style="flex:1;height:1px;background:var(--border)"></div>
+        <div style="font-size:12px;color:var(--brown);background:var(--surface2);padding:2px 10px;border-radius:20px">${dia.packs.length} pack${dia.packs.length>1?'s':''}</div>
+      </div>
+
+      <!-- Combos de ese día -->
+      ${Object.values(combos).map(g => {
+        const c = COLORES_MAP[g.scrunchie] || '#ccc';
+        return `<div style="margin-bottom:12px;background:var(--surface);border:1px solid var(--border);border-radius:9px;overflow:hidden">
+          <!-- Combo header -->
+          <div style="display:flex;align-items:center;gap:9px;padding:9px 14px;background:var(--bg2);border-bottom:1px solid var(--border)">
+            <div style="width:18px;height:18px;border-radius:50%;background:${c};border:1.5px solid rgba(0,0,0,0.1);flex-shrink:0"></div>
+            <div style="font-weight:600;font-size:13px">${g.collar} · ${g.scrunchie}</div>
+            <div style="margin-left:auto;font-size:11px;color:var(--brown)">${g.packs.length} pack${g.packs.length>1?'s':''}</div>
+          </div>
+          <!-- Packs de esa combo -->
+          <div style="display:flex;flex-direction:column;gap:0">
+            ${g.packs.map((pk, i) => `
+              <div style="display:flex;align-items:center;gap:12px;padding:9px 14px;${i>0?'border-top:1px solid var(--border)':''}">
+                <div style="flex:1">
+                  <div style="font-weight:600;font-size:13.5px">${pk.cliente}</div>
+                  <div style="font-size:11px;color:var(--brown);margin-top:1px">Pedido #${pk.pedidoId}</div>
+                  ${pk.obs?`<div style="font-size:11px;color:var(--terra);margin-top:2px;font-style:italic">📝 ${pk.obs}</div>`:''}
+                </div>
+                <button onclick="marcarListo('${pk.key}')"
+                  style="display:flex;align-items:center;gap:5px;padding:6px 13px;border-radius:6px;border:1.5px solid var(--sage);background:transparent;color:var(--green-txt);font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.14s;white-space:nowrap"
+                  onmouseover="this.style.background='var(--green-bg)'"
+                  onmouseout="this.style.background='transparent'">
+                  ✓ Listo
+                </button>
+              </div>`).join('')}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+}
+
+async function marcarListo(key){
+  showLoading('Marcando listo...');
+  try {
+    await addListo(key);
+    await renderProduccion();
+    toast('Pack marcado como listo ✓');
+  } catch(e) { alert('Error: '+e.message); }
+  finally { hideLoading(); }
+}
+
+// ── MARCAR ENTREGADO DESDE DASHBOARD ──
+async function marcarEntregado(id){
+  showLoading('Marcando entregado...');
+  try {
+    const data = await loadData();
+    const p = data.find(x=>x.id===id);
+    if(!p) return;
+    const total = (p.lineas||[]).length * PRECIO;
+    if(!confirm(`Marcar pedido de ${p.cliente} como entregado y cobrado · ${fmt(total)}?`)) { hideLoading(); return; }
+    await updatePedido(id, {estado:'Entregado', pagado:total});
+    await renderDashboard();
+    toast(`Pedido #${id} entregado y cobrado · ${fmt(total)}`);
+  } catch(e) { alert('Error: '+e.message); }
+  finally { hideLoading(); }
+}
+
+// ── SIDEBAR MOBILE ──
+function toggleSidebar(){
+  const sb=document.getElementById('sidebar');
+  const ov=document.getElementById('sidebar-overlay');
+  sb.classList.toggle('open');
+  ov.classList.toggle('open');
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('open');
+}
+
+// Close sidebar when nav item clicked on mobile
+document.querySelectorAll('.nav-item').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    if(window.innerWidth<=768) closeSidebar();
+  });
+});
+
+// ══════════════════════════════════════════════════════════
+// FINANZAS
+// ══════════════════════════════════════════════════════════
+let finCampanaActiva = null;
+let finInsumos = [];
+let finMovimientos = [];
+
+async function finRender() {
+  await finCargarCampanas();
+  if (finCampanaActiva) {
+    await finCargarDatos(finCampanaActiva);
+  }
+}
+
+async function finCargarCampanas() {
+  const rows = await sbFetch('campanas?select=*&order=created_at.asc');
+  const sel = document.getElementById('fin-camp-select');
+  if (!finCampanaActiva && rows && rows.length > 0) finCampanaActiva = rows[0].id;
+  sel.innerHTML = (rows||[]).map(c =>
+    `<option value="${c.id}" ${c.id===finCampanaActiva?'selected':''}>${c.nombre}</option>`
+  ).join('');
+}
+
+async function finCambiarCampana(id) {
+  finCampanaActiva = id;
+  await finCargarDatos(id);
+}
+
+async function finCargarDatos(id) {
+  showLoading('Cargando finanzas...');
+  try {
+    const [camp, ins, movs, pedidos] = await Promise.all([
+      sbFetch('campanas?id=eq.' + id + '&select=*'),
+      sbFetch('insumos?campana_id=eq.' + id + '&select=*'),
+      sbFetch('movimientos_campana?campana_id=eq.' + id + '&select=*&order=id.desc'),
+      loadData()
+    ]);
+    const c = camp[0];
+    finInsumos = ins || [];
+    finMovimientos = movs || [];
+    document.getElementById('fin-campana-nombre').textContent = c.nombre;
+    document.getElementById('fin-factor').value = c.factor || 115;
+    document.getElementById('fin-margen').value = c.margen || 40;
+    finRenderInsumos();
+    finRecalcPrecio();
+    const ingresos = (pedidos||[]).reduce((s,p) => s + (Number(p.pagado)||0), 0);
+    const gastos = finMovimientos.filter(m => m.tipo === 'gasto').reduce((s,m) => s + Number(m.monto), 0);
+    const utilidad = ingresos - gastos;
+    const margen = ingresos > 0 ? (utilidad / ingresos * 100) : 0;
+    document.getElementById('fkpi-ingresos').textContent = fmt(ingresos);
+    document.getElementById('fkpi-gastos').textContent = fmt(gastos);
+    document.getElementById('fkpi-utilidad').textContent = fmt(utilidad);
+    document.getElementById('fkpi-utilidad').style.color = utilidad >= 0 ? 'var(--green-txt)' : 'var(--red-txt)';
+    document.getElementById('fkpi-margen').textContent = margen.toFixed(1) + '%';
+    document.getElementById('fkpi-margen').style.color = margen >= 30 ? 'var(--green-txt)' : margen >= 0 ? 'var(--yellow-txt)' : 'var(--red-txt)';
+    finRenderMovimientos(ingresos);
+  } catch(e) { alert('Error cargando finanzas: ' + e.message); }
+  finally { hideLoading(); }
+}
+
+function finCalcInsumo(ins) {
+  const p = Number(ins.precio) || 0;
+  const u = Number(ins.uds) || 1;
+  const uso = Number(ins.uso) || 0;
+  return ins.tipo === 'paquete' ? (p / u) * uso : p * uso;
+}
+
+function finRenderInsumos() {
+  const el = document.getElementById('fin-insumos-list');
+  if (!finInsumos.length) {
+    el.innerHTML = '<div style="font-size:13px;color:var(--brown);padding:8px 0">Sin insumos.</div>';
+    return;
+  }
+  el.innerHTML = finInsumos.map(ins => {
+    const costo = finCalcInsumo(ins);
+    const esPaq = ins.tipo === 'paquete';
+    return `<div style="display:grid;grid-template-columns:1fr 80px 60px 60px 70px 28px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">
+      <input type="text" value="${ins.nombre}" placeholder="Nombre"
+        style="font-size:12px;padding:5px 8px;border:1.5px solid var(--border);border-radius:6px;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--charcoal)"
+        onchange="finUpdateInsumo('${ins.id}','nombre',this.value)">
+      <select onchange="finUpdateInsumo('${ins.id}','tipo',this.value)"
+        style="font-size:12px;padding:5px 6px;border:1.5px solid var(--border);border-radius:6px;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--charcoal)">
+        <option value="paquete" ${esPaq?'selected':''}>Paquete</option>
+        <option value="unidad" ${!esPaq?'selected':''}>Unidad</option>
+      </select>
+      <input type="number" value="${ins.precio}" placeholder="Bs."
+        style="font-size:12px;padding:5px 8px;border:1.5px solid var(--border);border-radius:6px;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--charcoal);text-align:right"
+        onchange="finUpdateInsumo('${ins.id}','precio',this.value)">
+      <input type="number" value="${ins.uds}" placeholder="Uds" ${!esPaq?'disabled':''}
+        style="font-size:12px;padding:5px 8px;border:1.5px solid var(--border);border-radius:6px;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--charcoal);text-align:right;${!esPaq?'opacity:0.4':''}"
+        onchange="finUpdateInsumo('${ins.id}','uds',this.value)">
+      <span style="font-family:monospace;font-size:12px;font-weight:600;text-align:right;color:var(--charcoal)">${fmt(costo)}</span>
+      <button onclick="finRemoveInsumo('${ins.id}')" style="background:none;border:none;cursor:pointer;color:var(--brown);font-size:18px;padding:0;line-height:1">×</button>
+    </div>`;
+  }).join('');
+}
+
+function finRecalcPrecio() {
+  const factor = parseInt(document.getElementById('fin-factor').value);
+  const margen = parseInt(document.getElementById('fin-margen').value);
+  document.getElementById('fin-factor-out').textContent = (factor - 100) + '%';
+  document.getElementById('fin-margen-out').textContent = margen + '%';
+  const costoBase = finInsumos.reduce((s, i) => s + finCalcInsumo(i), 0);
+  const factorMonto = costoBase * ((factor - 100) / 100);
+  const costoAjustado = costoBase + factorMonto;
+  const precio = costoAjustado / (1 - margen / 100);
+  document.getElementById('fin-r-base').textContent = fmt(costoBase);
+  document.getElementById('fin-r-factor').textContent = fmt(factorMonto);
+  document.getElementById('fin-r-ajustado').textContent = fmt(costoAjustado);
+  document.getElementById('fin-r-precio').textContent = fmt(precio);
+  finGuardarAjustes(factor, margen);
+}
+
+let finAjustesTimer = null;
+function finGuardarAjustes(factor, margen) {
+  clearTimeout(finAjustesTimer);
+  finAjustesTimer = setTimeout(async () => {
+    if (!finCampanaActiva) return;
+    try { await sbFetch('campanas?id=eq.' + finCampanaActiva, { method:'PATCH', body: JSON.stringify({factor, margen}) }); }
+    catch(e) { console.error('Error guardando ajustes', e); }
+  }, 800);
+}
+
+async function finUpdateInsumo(id, field, val) {
+  const ins = finInsumos.find(i => i.id === id);
+  if (!ins) return;
+  ins[field] = val;
+  if (field === 'tipo' && val === 'unidad') ins.uds = 1;
+  finRenderInsumos();
+  finRecalcPrecio();
+  try {
+    const update = {};
+    update[field] = (field === 'nombre' || field === 'tipo') ? val : Number(val);
+    await sbFetch('insumos?id=eq.' + id, { method:'PATCH', body: JSON.stringify(update) });
+  } catch(e) { console.error('Error actualizando insumo', e); }
+}
+
+async function finRemoveInsumo(id) {
+  if (!confirm('Eliminar este insumo?')) return;
+  try {
+    await sbFetch('insumos?id=eq.' + id, { method:'DELETE' });
+    finInsumos = finInsumos.filter(i => i.id !== id);
+    finRenderInsumos();
+    finRecalcPrecio();
+  } catch(e) { alert('Error: ' + e.message); }
+}
+
+async function finAddInsumo() {
+  if (!finCampanaActiva) return;
+  const newIns = { campana_id: finCampanaActiva, nombre: '', tipo: 'paquete', precio: 0, uds: 12, uso: 1 };
+  try {
+    const res = await sbFetch('insumos', { method:'POST', prefer:'return=representation', body: JSON.stringify(newIns) });
+    finInsumos.push(res[0]);
+    finRenderInsumos();
+    finRecalcPrecio();
+  } catch(e) { alert('Error: ' + e.message); }
+}
+
+async function finRegistrarGasto() {
+  const desc = document.getElementById('fin-gasto-desc').value.trim() || 'Gasto';
+  const monto = parseFloat(document.getElementById('fin-gasto-monto').value) || 0;
+  if (monto <= 0) { toast('El monto debe ser mayor a 0'); return; }
+  const hoy = new Date();
+  const fecha = hoy.getDate() + '/' + (hoy.getMonth()+1) + '/' + hoy.getFullYear();
+  const newMov = { campana_id: finCampanaActiva, tipo: 'gasto', descripcion: desc, monto, delivery: 'cliente', deliv_monto: 0, fecha };
+  try {
+    showLoading('Registrando...');
+    const res = await sbFetch('movimientos_campana', { method:'POST', prefer:'return=representation', body: JSON.stringify(newMov) });
+    finMovimientos.unshift(res[0]);
+    document.getElementById('fin-gasto-desc').value = '';
+    document.getElementById('fin-gasto-monto').value = 0;
+    const pedidos = await loadData();
+    const ingresos = (pedidos||[]).reduce((s,p) => s + (Number(p.pagado)||0), 0);
+    const gastos = finMovimientos.filter(m => m.tipo === 'gasto').reduce((s,m) => s + Number(m.monto), 0);
+    const utilidad = ingresos - gastos;
+    const margen = ingresos > 0 ? (utilidad / ingresos * 100) : 0;
+    document.getElementById('fkpi-gastos').textContent = fmt(gastos);
+    document.getElementById('fkpi-utilidad').textContent = fmt(utilidad);
+    document.getElementById('fkpi-utilidad').style.color = utilidad >= 0 ? 'var(--green-txt)' : 'var(--red-txt)';
+    document.getElementById('fkpi-margen').textContent = margen.toFixed(1) + '%';
+    finRenderMovimientos(ingresos);
+    toast('Gasto registrado');
+  } catch(e) { alert('Error: ' + e.message); }
+  finally { hideLoading(); }
+}
+
+async function finEliminarMovimiento(id) {
+  if (!confirm('Eliminar este movimiento?')) return;
+  try {
+    await sbFetch('movimientos_campana?id=eq.' + id, { method:'DELETE' });
+    finMovimientos = finMovimientos.filter(m => m.id !== id);
+    const pedidos = await loadData();
+    const ingresos = (pedidos||[]).reduce((s,p) => s + (Number(p.pagado)||0), 0);
+    const gastos = finMovimientos.filter(m=>m.tipo==='gasto').reduce((s,m)=>s+Number(m.monto),0);
+    const utilidad = ingresos - gastos;
+    const margen = ingresos > 0 ? (utilidad/ingresos*100) : 0;
+    document.getElementById('fkpi-gastos').textContent = fmt(gastos);
+    document.getElementById('fkpi-utilidad').textContent = fmt(utilidad);
+    document.getElementById('fkpi-utilidad').style.color = utilidad >= 0 ? 'var(--green-txt)' : 'var(--red-txt)';
+    document.getElementById('fkpi-margen').textContent = margen.toFixed(1) + '%';
+    finRenderMovimientos(ingresos);
+    toast('Movimiento eliminado');
+  } catch(e) { alert('Error: ' + e.message); }
+}
+
+function finRenderMovimientos(ingresos) {
+  const tbody = document.getElementById('fin-mov-tbody');
+  const filaIngreso = { id: null, descripcion: 'Ingresos por pedidos entregados', tipo: 'ingreso', monto: ingresos, fecha: '' };
+  const todos = [filaIngreso, ...finMovimientos];
+  let acum = 0;
+  tbody.innerHTML = todos.map(m => {
+    const esIngreso = m.tipo === 'ingreso';
+    const neto = esIngreso ? Number(m.monto) : -Number(m.monto);
+    acum += neto;
+    const netoStr = (neto >= 0 ? '+' : '') + fmt(Math.abs(neto));
+    const netoColor = neto >= 0 ? 'var(--green-txt)' : 'var(--red-txt)';
+    const acumColor = acum >= 0 ? 'var(--green-txt)' : 'var(--red-txt)';
+    const badge = esIngreso
+      ? '<span class="badge badge-green">Ingreso</span>'
+      : '<span class="badge badge-grey">Gasto</span>';
+    const fechaTxt = m.fecha ? `<br><span style="font-size:10px;color:var(--brown)">${m.fecha}</span>` : '';
+    const deleteBtn = !esIngreso
+      ? `<button onclick="finEliminarMovimiento('${m.id}')" style="background:var(--red-bg);color:var(--red-txt);border:none;border-radius:5px;padding:3px 8px;cursor:pointer;font-size:11px;font-family:'DM Sans',sans-serif">×</button>`
+      : '';
+    return `<tr>
+      <td style="font-size:13px">${m.descripcion}${fechaTxt}</td>
+      <td>${badge}</td>
+      <td style="text-align:right;font-family:monospace;font-weight:600;color:${netoColor}">${netoStr}</td>
+      <td style="text-align:right;font-family:monospace;font-weight:600;color:${acumColor}">${fmt(acum)}</td>
+      <td style="text-align:right">${deleteBtn}</td>
+    </tr>`;
+  }).join('');
+}
+
+function abrirModalNuevaCampana() {
+  document.getElementById('nueva-camp-input').value = '';
+  document.getElementById('modal-nueva-campana').classList.add('open');
+  setTimeout(() => document.getElementById('nueva-camp-input').focus(), 100);
+}
+
+function cerrarModalNuevaCampana() {
+  document.getElementById('modal-nueva-campana').classList.remove('open');
+}
+
+async function finCrearCampana() {
+  const nombre = document.getElementById('nueva-camp-input').value.trim();
+  if (!nombre) { toast('Escribí un nombre'); return; }
+  try {
+    showLoading('Creando campaña...');
+    const res = await sbFetch('campanas', { method:'POST', prefer:'return=representation', body: JSON.stringify({ nombre, factor: 115, margen: 40 }) });
+    finCampanaActiva = res[0].id;
+    cerrarModalNuevaCampana();
+    await finRender();
+    toast('Campaña "' + nombre + '" creada');
+  } catch(e) { alert('Error: ' + e.message); }
+  finally { hideLoading(); }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const modalNuevaCamp = document.getElementById('modal-nueva-campana');
+  if (modalNuevaCamp) {
+    modalNuevaCamp.addEventListener('click', function(e) { if(e.target===this) cerrarModalNuevaCampana(); });
+  }
+  const inputNuevaCamp = document.getElementById('nueva-camp-input');
+  if (inputNuevaCamp) {
+    inputNuevaCamp.addEventListener('keydown', function(e) { if(e.key==='Enter') finCrearCampana(); });
+  }
+});
+// ══════════════════════════════════════════════════════════
+
+
+// INIT
+document.getElementById('f-pagado').addEventListener('input',()=>actualizarResumen('f'));
+resetForm();
+(async()=>{
+  showLoading('Conectando con Instante...');
+  try {
+    await renderDashboard();
+  } catch(e) {
+    hideLoading();
+    alert('Error conectando con la base de datos: '+e.message);
+    return;
+  }
+  hideLoading();
+})();
+</script>
+</body>
+</html>
